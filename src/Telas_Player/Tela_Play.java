@@ -91,7 +91,7 @@ private DiscoVinil vinil;
     // ---------------- configuração dos controles ----------------
  
     private void configurarControles() {
-        btnPlay.setText("Play");
+        btnPlay.setText("Tocar");
         btnVoltar.setText("Voltar");
         btnAvancar.setText("Avançar");
         lblTitulo.setText("Carregando...");
@@ -410,7 +410,7 @@ private DiscoVinil vinil;
 
         btnVoltar.setText("Voltar");
 
-        btnPlay.setText("Play");
+        btnPlay.setText("Tocar");
 
         btnAvancar.setText("Avançar");
         btnAvancar.setCursor(new java.awt.Cursor(java.awt.Cursor.DEFAULT_CURSOR));

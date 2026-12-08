@@ -8,6 +8,7 @@ import java.sql.Connection;
 import Dados.Conexao;
 import java.sql.SQLException;
 import java.sql.PreparedStatement;
+import Dados.SenhaUtil;
 /**
  *
  * @author aluno
@@ -148,43 +149,101 @@ public class Tela_Cadastro extends javax.swing.JFrame {
     }// </editor-fold>//GEN-END:initComponents
 
     private void btCadastrarActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btCadastrarActionPerformed
-     
         String nome = tfNome.getText().trim();
         String email = tfEmail.getText().trim();
-        String senha = tfSenha.getText().trim();
-        String repetirSenha = tfRepetirSenha.getText().trim();
-        
-       if(nome.isEmpty() || email.isEmpty() || senha.isEmpty() || repetirSenha.isEmpty()){
-           JOptionPane.showMessageDialog(null, "Não deixe nenhum campo vazio", "Campos Vazios", JOptionPane.WARNING_MESSAGE);
-           return;
-       }
-       
-       if(!senha.equals(repetirSenha)){
-           JOptionPane.showMessageDialog(null, "A senha deve ser a mesma nos campos SENHA e REPETIR SENHA", "Erro de Digitação", JOptionPane.WARNING_MESSAGE);
-           return;
-       }
-       
-       String SQL = "INSERT INTO usuario(nome, email, senha_hash) VALUES(?,?,?)";
-        try(Connection conexao = Conexao.abrir();
-            PreparedStatement comando = conexao.prepareStatement(SQL)    ) {
-            
-            comando.setString(1, nome);
-            comando.setString(2, email);
-            comando.setString(3, senha);
-            
-            int linhasGuardadas = comando.executeUpdate();
-            if(linhasGuardadas  > 0){
-                JOptionPane.showMessageDialog(null, "Cadastro feito com sucesso", "Cadastro", JOptionPane.DEFAULT_OPTION);
-                
-                Dashboard board = new Dashboard();
-                board.setVisible(true);
-                this.dispose();
-            }
-            
-        } catch (SQLException e) {
-            JOptionPane.showMessageDialog(null, "Erro de Conexão", "Erro", JOptionPane.ERROR_MESSAGE);
+
+        char[] senha = tfSenha.getText().trim().toCharArray();
+        char[] repetirSenha = tfRepetirSenha.getText().trim().toCharArray();
+
+        if (nome.isEmpty() || email.isEmpty()
+                || senha.length == 0 || repetirSenha.length == 0) {
+
+            JOptionPane.showMessageDialog(
+                this,
+                "Não deixe nenhum campo vazio",
+                "Campos Vazios",
+                JOptionPane.WARNING_MESSAGE
+            );
+
+            java.util.Arrays.fill(senha, '\0');
+            java.util.Arrays.fill(repetirSenha, '\0');
+            return;
         }
-       
+
+        if (!java.util.Arrays.equals(senha, repetirSenha)) {
+
+            JOptionPane.showMessageDialog(
+                this,
+                "As senhas precisam ser iguais.",
+                "Erro de Digitação",
+                JOptionPane.WARNING_MESSAGE
+            );
+
+            java.util.Arrays.fill(senha, '\0');
+            java.util.Arrays.fill(repetirSenha, '\0');
+            return;
+        }
+
+        String SQL = "INSERT INTO usuario(nome, email, senha_hash) VALUES(?,?,?)";
+
+        try {
+            String hash = SenhaUtil.gerarHash(senha);
+
+            try (Connection conexao = Conexao.abrir();
+                 PreparedStatement comando = conexao.prepareStatement(SQL)) {
+
+                comando.setString(1, nome);
+                comando.setString(2, email);
+                comando.setString(3, hash);
+
+                int linhasGuardadas = comando.executeUpdate();
+
+                if (linhasGuardadas > 0) {
+
+                    JOptionPane.showMessageDialog(
+                        this,
+                        "Cadastro feito com sucesso! Faça login para entrar.",
+                        "Cadastro",
+                        JOptionPane.INFORMATION_MESSAGE
+                    );
+
+                    Tela_Login telaLogin = new Tela_Login();
+                    telaLogin.setVisible(true);
+                    this.dispose();
+                }
+            }
+
+        } catch (SQLException e) {
+
+            if ("23505".equals(e.getSQLState())) {
+                JOptionPane.showMessageDialog(
+                    this,
+                    "Este e-mail já está cadastrado.",
+                    "E-mail existente",
+                    JOptionPane.WARNING_MESSAGE
+                );
+            } else {
+                JOptionPane.showMessageDialog(
+                    this,
+                    "Erro ao cadastrar usuário: " + e.getMessage(),
+                    "Erro",
+                    JOptionPane.ERROR_MESSAGE
+                );
+            }
+
+        } catch (Exception e) {
+
+            JOptionPane.showMessageDialog(
+                this,
+                "Erro ao proteger a senha: " + e.getMessage(),
+                "Erro",
+                JOptionPane.ERROR_MESSAGE
+            );
+
+        } finally {
+            java.util.Arrays.fill(senha, '\0');
+            java.util.Arrays.fill(repetirSenha, '\0');
+        }
     }//GEN-LAST:event_btCadastrarActionPerformed
 
     private void jBVoltarActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jBVoltarActionPerformed

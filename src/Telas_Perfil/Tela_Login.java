@@ -5,6 +5,7 @@
 package Telas_Perfil;
 import Dados.Conexao;
 import Telas_Player.Dashboard;
+import Telas_Player.Dashboard_NaoADM;
 import com.formdev.flatlaf.FlatDarkLaf;
 import com.formdev.flatlaf.extras.FlatSVGIcon;
 import javax.swing.JOptionPane;
@@ -12,6 +13,8 @@ import java.sql.SQLException;
 import java.sql.Connection;
 import java.sql.ResultSet;
 import java.sql.PreparedStatement;
+import Dados.SessaoUsuario;
+import Dados.SenhaUtil;
 
 /**
  *
@@ -134,40 +137,119 @@ public class Tela_Login extends javax.swing.JFrame {
     }// </editor-fold>//GEN-END:initComponents
 
     private void jBLoginActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jBLoginActionPerformed
-    
         String email = jTFEmail.getText().trim();
-        String senha = jTFSenha.getText().trim();
-        if(email.isEmpty() || senha.isEmpty()){
-            JOptionPane.showMessageDialog(null, "Não deixe nenhum campo vazio", "Campos Vazios", JOptionPane.WARNING_MESSAGE);
+        char[] senha = jTFSenha.getText().trim().toCharArray();
+
+        if (email.isEmpty() || senha.length == 0) {
+
+            JOptionPane.showMessageDialog(
+                this,
+                "Não deixe nenhum campo vazio",
+                "Campos Vazios",
+                JOptionPane.WARNING_MESSAGE
+            );
+
+            java.util.Arrays.fill(senha, '\0');
             return;
         }
-        
-        String SQL = "SELECT* FROM usuario WHERE email = ? AND senha_hash = ?";
-        
-        try(Connection conexao = Conexao.abrir();
-            PreparedStatement comando = conexao.prepareStatement(SQL);
-            ) {
-            
-             comando.setString(1, email);
-             comando.setString(2, senha); 
-             
+
+        String SQL = "SELECT id_usuario, nome, email, is_admin, senha_hash "
+                   + "FROM usuario WHERE email = ?";
+
+        try (Connection conexao = Conexao.abrir();
+             PreparedStatement comando = conexao.prepareStatement(SQL)) {
+
+            comando.setString(1, email);
+
             try (ResultSet rs = comando.executeQuery()) {
-            if (rs.next()) {
-                JOptionPane.showMessageDialog(null, "Login realizado com sucesso!", "Sucesso", JOptionPane.INFORMATION_MESSAGE);
-                Dashboard board = new Dashboard();
-                board.setVisible(true);
-                this.dispose();
-            } else {
-                JOptionPane.showMessageDialog(null, "E-mail ou senha incorretos.", "Erro de Login", JOptionPane.ERROR_MESSAGE);
+
+                if (rs.next()) {
+
+                    String hashArmazenado = rs.getString("senha_hash");
+
+                    if (SenhaUtil.verificarSenha(senha, hashArmazenado)) {
+
+                        int idUsuario = rs.getInt("id_usuario");
+                        String nome = rs.getString("nome");
+                        String emailUsuario = rs.getString("email");
+                        boolean ADM = rs.getBoolean("is_admin");
+
+                        SessaoUsuario.iniciarSessao(
+                            idUsuario,
+                            nome,
+                            emailUsuario,
+                            ADM
+                        );
+
+                        if (ADM) {
+
+                            JOptionPane.showMessageDialog(
+                                this,
+                                "Login realizado com sucesso!\nBem-vindo, administrador " + nome,
+                                "Sucesso",
+                                JOptionPane.INFORMATION_MESSAGE
+                            );
+
+                            Dashboard board = new Dashboard();
+                            board.setVisible(true);
+
+                        } else {
+
+                            JOptionPane.showMessageDialog(
+                                this,
+                                "Login realizado com sucesso!\nBem-vindo " + nome,
+                                "Sucesso",
+                                JOptionPane.INFORMATION_MESSAGE
+                            );
+
+                            Dashboard_NaoADM boardNAO = new Dashboard_NaoADM();
+                            boardNAO.setVisible(true);
+                        }
+
+                        this.dispose();
+
+                    } else {
+
+                        JOptionPane.showMessageDialog(
+                            this,
+                            "E-mail ou senha incorretos.",
+                            "Erro de Login",
+                            JOptionPane.ERROR_MESSAGE
+                        );
+                    }
+
+                } else {
+
+                    JOptionPane.showMessageDialog(
+                        this,
+                        "E-mail ou senha incorretos.",
+                        "Erro de Login",
+                        JOptionPane.ERROR_MESSAGE
+                    );
+                }
             }
-        }
-        
-            
+
         } catch (SQLException e) {
-           JOptionPane.showMessageDialog(null, "Erro ao conectar com o Banco de Dados", "Erro de Login", JOptionPane.ERROR_MESSAGE); 
+
+            JOptionPane.showMessageDialog(
+                this,
+                "Erro ao conectar com o banco de dados: " + e.getMessage(),
+                "Erro de Login",
+                JOptionPane.ERROR_MESSAGE
+            );
+
+        } catch (Exception e) {
+
+            JOptionPane.showMessageDialog(
+                this,
+                "Erro ao verificar a senha: " + e.getMessage(),
+                "Erro de Login",
+                JOptionPane.ERROR_MESSAGE
+            );
+
+        } finally {
+            java.util.Arrays.fill(senha, '\0');
         }
-    
-   
     }//GEN-LAST:event_jBLoginActionPerformed
 
     private void jBVoltarActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jBVoltarActionPerformed
