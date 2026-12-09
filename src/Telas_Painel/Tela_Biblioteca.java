@@ -40,6 +40,12 @@ public class Tela_Biblioteca extends javax.swing.JPanel {
     private Runnable acaoCriar;
     private IntConsumer acaoEditar;
     private IntConsumer acaoExcluir;
+    private IntConsumer acaoAbrir;
+    
+    public void setAcaoAbrirLista(IntConsumer abrir) {
+    this.acaoAbrir = abrir;
+    }
+    
     
     public void setAcoesPlaylist(IntConsumer editar, IntConsumer excluir) {
     this.acaoEditar = editar;
@@ -93,10 +99,16 @@ public class Tela_Biblioteca extends javax.swing.JPanel {
                     String nome = rs.getString("nome");
                     String caminho = rs.getString("icone");
 
-                    Tela_ListaRepro playlist = new Tela_ListaRepro();
-                    playlist.configurarPlaylist(id, nome, caminho);
+                    Tela_IconListaRepro Lista = new Tela_IconListaRepro();
+                    Lista.configurarPlaylist(id, nome, caminho);
                     
-                    playlist.setAcoesMenu(
+                    Lista.setAcaoAbrirLista(() -> {
+                        if (acaoAbrir != null) {
+                            acaoAbrir.accept(id);
+                        }
+                    });
+                    
+                    Lista.setAcoesMenu(
                         () -> {
                             if (acaoEditar != null) {
                                 acaoEditar.accept(id);
@@ -120,7 +132,7 @@ public class Tela_Biblioteca extends javax.swing.JPanel {
                     gbc.weightx = 0;
                     gbc.weighty = 0;
 
-                    jPanel1.add(playlist, gbc);
+                    jPanel1.add(Lista, gbc);
 
                     quantidade++;
                 }
@@ -171,8 +183,10 @@ public class Tela_Biblioteca extends javax.swing.JPanel {
         jPanel1 = new javax.swing.JPanel();
 
         jBCurtidas.setText("Curtidas");
+        jBCurtidas.setCursor(new java.awt.Cursor(java.awt.Cursor.HAND_CURSOR));
 
         jBCriar.setText("Criar");
+        jBCriar.setCursor(new java.awt.Cursor(java.awt.Cursor.HAND_CURSOR));
         jBCriar.addActionListener(this::jBCriarActionPerformed);
 
         javax.swing.GroupLayout jPanel1Layout = new javax.swing.GroupLayout(jPanel1);

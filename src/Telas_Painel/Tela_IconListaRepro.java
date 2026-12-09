@@ -14,17 +14,38 @@ import javax.swing.JMenuItem;
  *
  * @author aluno
  */
-public class Tela_ListaRepro extends javax.swing.JPanel {
+public class Tela_IconListaRepro extends javax.swing.JPanel {
     private int idPlaylist;
     private Runnable acaoEditar;
     private Runnable acaoExcluir;
+    private Runnable acaoAbrirLista;
     /**
      * Creates new form Tela_Playlists
      */
-    public Tela_ListaRepro() {
+    public Tela_IconListaRepro() {
         initComponents();
         configurarMenuOpcoes();
+        jLImagem.addMouseListener(new java.awt.event.MouseAdapter() {
+            @Override
+            public void mouseClicked(java.awt.event.MouseEvent evt) {
+                if (acaoAbrirLista != null) {
+                    acaoAbrirLista.run();
+                }
+            }
+        });
+
+        jLNome_Playlist.addMouseListener(new java.awt.event.MouseAdapter() {
+            @Override
+            public void mouseClicked(java.awt.event.MouseEvent evt) {
+                if (acaoAbrirLista != null) {
+                    acaoAbrirLista.run();
+                }
+            }
+});
     }
+    public void setAcaoAbrirLista(Runnable acao) {
+    this.acaoAbrirLista = acao;
+}
     
     public void setAcoesMenu(Runnable editar, Runnable excluir) {
     this.acaoEditar = editar;
@@ -111,12 +132,15 @@ public class Tela_ListaRepro extends javax.swing.JPanel {
 
         jLImagem.setHorizontalAlignment(javax.swing.SwingConstants.CENTER);
         jLImagem.setText("Imagem_Playlist");
+        jLImagem.setCursor(new java.awt.Cursor(java.awt.Cursor.HAND_CURSOR));
 
         jLNome_Playlist.setFont(new java.awt.Font("Adwaita Sans", 1, 18)); // NOI18N
         jLNome_Playlist.setHorizontalAlignment(javax.swing.SwingConstants.CENTER);
         jLNome_Playlist.setText("Nome Playlist");
+        jLNome_Playlist.setCursor(new java.awt.Cursor(java.awt.Cursor.HAND_CURSOR));
 
         jBOpcoes.setText("Opções");
+        jBOpcoes.setCursor(new java.awt.Cursor(java.awt.Cursor.HAND_CURSOR));
 
         javax.swing.GroupLayout layout = new javax.swing.GroupLayout(this);
         this.setLayout(layout);

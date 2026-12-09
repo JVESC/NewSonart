@@ -8,12 +8,12 @@ package Telas_Painel;
  *
  * @author aluno
  */
-public class Tela_Musicas extends javax.swing.JPanel {
+public class Tela_Curtidas extends javax.swing.JPanel {
 
     /**
      * Creates new form Tela_Musicas
      */
-    public Tela_Musicas() {
+    public Tela_Curtidas() {
         initComponents();
     }
 

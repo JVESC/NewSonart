@@ -50,7 +50,7 @@ public class Tela_Inicio extends javax.swing.JFrame {
 
         jBCadastrar.setFont(new java.awt.Font("Segoe UI", 1, 14)); // NOI18N
         jBCadastrar.setText("Cadastro");
-        jBCadastrar.setCursor(new java.awt.Cursor(java.awt.Cursor.DEFAULT_CURSOR));
+        jBCadastrar.setCursor(new java.awt.Cursor(java.awt.Cursor.HAND_CURSOR));
         jBCadastrar.addActionListener(new java.awt.event.ActionListener() {
             public void actionPerformed(java.awt.event.ActionEvent evt) {
                 jBCadastrarActionPerformed(evt);
@@ -59,7 +59,7 @@ public class Tela_Inicio extends javax.swing.JFrame {
 
         jBLogin.setFont(new java.awt.Font("Segoe UI", 1, 14)); // NOI18N
         jBLogin.setText("Login");
-        jBLogin.setCursor(new java.awt.Cursor(java.awt.Cursor.DEFAULT_CURSOR));
+        jBLogin.setCursor(new java.awt.Cursor(java.awt.Cursor.HAND_CURSOR));
         jBLogin.addActionListener(new java.awt.event.ActionListener() {
             public void actionPerformed(java.awt.event.ActionEvent evt) {
                 jBLoginActionPerformed(evt);
@@ -83,8 +83,7 @@ public class Tela_Inicio extends javax.swing.JFrame {
                         .addGap(33, 33, 33))
                     .addGroup(javax.swing.GroupLayout.Alignment.TRAILING, layout.createSequentialGroup()
                         .addContainerGap()
-                        .addComponent(jLabelCadastrar)
-                        .addGap(18, 18, 18)))
+                        .addComponent(jLabelCadastrar)))
                 .addGap(13, 13, 13)
                 .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.TRAILING)
                     .addComponent(jBLogin, javax.swing.GroupLayout.PREFERRED_SIZE, 170, javax.swing.GroupLayout.PREFERRED_SIZE)

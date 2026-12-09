@@ -73,7 +73,7 @@ public class Tela_Login extends javax.swing.JFrame {
 
         jBLogin.setFont(new java.awt.Font("Segoe UI", 1, 18)); // NOI18N
         jBLogin.setText("Login");
-        jBLogin.setCursor(new java.awt.Cursor(java.awt.Cursor.DEFAULT_CURSOR));
+        jBLogin.setCursor(new java.awt.Cursor(java.awt.Cursor.HAND_CURSOR));
         jBLogin.addActionListener(new java.awt.event.ActionListener() {
             public void actionPerformed(java.awt.event.ActionEvent evt) {
                 jBLoginActionPerformed(evt);
@@ -81,6 +81,7 @@ public class Tela_Login extends javax.swing.JFrame {
         });
 
         jBVoltar.setText("Voltar");
+        jBVoltar.setCursor(new java.awt.Cursor(java.awt.Cursor.HAND_CURSOR));
         jBVoltar.addActionListener(new java.awt.event.ActionListener() {
             public void actionPerformed(java.awt.event.ActionEvent evt) {
                 jBVoltarActionPerformed(evt);

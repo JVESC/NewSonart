@@ -29,7 +29,10 @@ public class Dashboard extends javax.swing.JFrame {
     private boolean letraExpandida = false;
     private Tela_Biblioteca telaBiblioteca;
     private Tela_EditarListaRepro telaEditarLista;
-    
+    private Tela_Lista telaLista;
+    private Tela_MenuListas telaMenuListas;
+    private String telaAnteriorMenuListas = "inicio";
+    private String voltarDoCriar = "biblioteca";
 
     /**
      * Creates new form Dashboard
@@ -46,6 +49,11 @@ public class Dashboard extends javax.swing.JFrame {
     private void abrirEdicaoPlaylist(int id) {
     telaEditarLista.carregarLista(id);
     abrirTela("EditarListaRepro");
+}
+    
+    private void abrirLista(int id) {
+    telaLista.carregarLista(id);
+    abrirTela("lista");
 }
     
     private void excluirPlaylist(int id) {
@@ -145,6 +153,7 @@ public class Dashboard extends javax.swing.JFrame {
     player = new Tela_Play();
 
     player.setAcaoExpandirLetra(this::abrirLetra);
+    player.setAcaoAdicionarALista(this::abrirMenuListas);
     
     player.setAcaoAtualizarTempo(tempo -> {
     if (telaLetra != null && letraExpandida) {
@@ -169,9 +178,9 @@ public class Dashboard extends javax.swing.JFrame {
     Tela_Pesquisa telaPesquisa = new Tela_Pesquisa(player);
     jPCentral.add(telaPesquisa, "pesquisa");
 
-    jPCentral.add(new Tela_Musicas(), "musicas");
+    jPCentral.add(new Tela_Curtidas(), "musicas");
     jPCentral.add(new Tela_Artistas(), "artistas");
-    jPCentral.add(new Tela_ListaRepro(), "playlists");
+    jPCentral.add(new Tela_IconListaRepro(), "playlists");
     jPCentral.add(new Tela_Favoritas(), "favoritas");
     jPCentral.add(new Tela_Conta(), "conta");
     telaBiblioteca = new Tela_Biblioteca();
@@ -179,6 +188,12 @@ public class Dashboard extends javax.swing.JFrame {
     id -> abrirEdicaoPlaylist(id),
     id -> excluirPlaylist(id)
 );
+    
+    telaBiblioteca.setAcaoAbrirLista(id -> abrirLista(id));
+
+telaLista = new Tela_Lista(player);
+telaLista.setAcaoVoltar(() -> abrirTela("biblioteca"));
+jPCentral.add(telaLista, "lista");
     
     telaEditarLista = new Tela_EditarListaRepro();
 
@@ -189,17 +204,25 @@ public class Dashboard extends javax.swing.JFrame {
     Tela_CriarListaRepro telaCriarLista = new Tela_CriarListaRepro();
 
     // Ação do botão Criar
-    telaBiblioteca.setAcaoCriar(() ->
-        abrirTela("CriarListaRepro")
-    );
+    telaBiblioteca.setAcaoCriar(() -> {
+    voltarDoCriar = "biblioteca";
+    abrirTela("CriarListaRepro");
+});
 
-    // Ação do botão Voltar
-    telaCriarLista.setAcaoVoltar(() ->
-        abrirTela("biblioteca")
-    );
+telaCriarLista.setAcaoVoltar(() ->
+    abrirTela(voltarDoCriar)
+);
 
     // Adicionando as telas ao JPCentral
     jPCentral.add(telaBiblioteca, "biblioteca");
+    
+    telaMenuListas = new Tela_MenuListas();
+    telaMenuListas.setAcaoVoltar(() -> abrirTela(telaAnteriorMenuListas));
+    telaMenuListas.setAcaoCriar(() -> {                    // <- nova
+    voltarDoCriar = "menulistas";
+    abrirTela("CriarListaRepro");
+});
+    jPCentral.add(telaMenuListas, "menulistas");
     jPCentral.add(telaCriarLista, "CriarListaRepro");
     telaLetra = new Tela_Letra();
 
@@ -229,6 +252,9 @@ public class Dashboard extends javax.swing.JFrame {
     if (tela.equals("biblioteca")) {
         telaBiblioteca.atualizarBiblioteca();
     }
+    if (tela.equals("menulistas")) {
+    telaMenuListas.carregarListas();
+}
 
     layoutCentral.show(jPCentral, tela);
 
@@ -258,6 +284,18 @@ public class Dashboard extends javax.swing.JFrame {
 
     jPCentral.revalidate();
     jPCentral.repaint();
+}
+    
+    private void abrirMenuListas(Dados.Faixa faixa) {
+    if (faixa == null) return;
+
+    // guarda de onde veio, para o Voltar retornar à tela certa
+    if (!telaAtual.equals("menulistas")) {
+        telaAnteriorMenuListas = telaAtual;
+    }
+
+    telaMenuListas.setFaixa(faixa);
+    abrirTela("menulistas");
 }
 
 private void recolherLetra() {
@@ -332,16 +370,21 @@ private void AbrirCriaLista(){
         );
 
         jBInicio.setText("Inicio");
+        jBInicio.setCursor(new java.awt.Cursor(java.awt.Cursor.HAND_CURSOR));
 
         jBBibli.setText("biblioteca");
+        jBBibli.setCursor(new java.awt.Cursor(java.awt.Cursor.HAND_CURSOR));
 
         jBPesq.setText("Pesquisa");
+        jBPesq.setCursor(new java.awt.Cursor(java.awt.Cursor.HAND_CURSOR));
         jBPesq.addActionListener(this::jBPesqActionPerformed);
 
         jBConta.setText("Conta");
+        jBConta.setCursor(new java.awt.Cursor(java.awt.Cursor.HAND_CURSOR));
         jBConta.addActionListener(this::jBContaActionPerformed);
 
         jBADM.setText("ADM");
+        jBADM.setCursor(new java.awt.Cursor(java.awt.Cursor.HAND_CURSOR));
         jBADM.addActionListener(this::jBADMActionPerformed);
 
         javax.swing.GroupLayout layout = new javax.swing.GroupLayout(getContentPane());

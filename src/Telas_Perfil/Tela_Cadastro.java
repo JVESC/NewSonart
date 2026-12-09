@@ -77,7 +77,7 @@ public class Tela_Cadastro extends javax.swing.JFrame {
 
         btCadastrar.setFont(new java.awt.Font("Segoe UI", 1, 18)); // NOI18N
         btCadastrar.setText("Cadastrar");
-        btCadastrar.setCursor(new java.awt.Cursor(java.awt.Cursor.DEFAULT_CURSOR));
+        btCadastrar.setCursor(new java.awt.Cursor(java.awt.Cursor.HAND_CURSOR));
         btCadastrar.addActionListener(new java.awt.event.ActionListener() {
             public void actionPerformed(java.awt.event.ActionEvent evt) {
                 btCadastrarActionPerformed(evt);
@@ -85,6 +85,7 @@ public class Tela_Cadastro extends javax.swing.JFrame {
         });
 
         jBVoltar.setText("Voltar");
+        jBVoltar.setCursor(new java.awt.Cursor(java.awt.Cursor.HAND_CURSOR));
         jBVoltar.addActionListener(new java.awt.event.ActionListener() {
             public void actionPerformed(java.awt.event.ActionEvent evt) {
                 jBVoltarActionPerformed(evt);

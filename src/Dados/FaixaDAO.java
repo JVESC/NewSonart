@@ -91,5 +91,47 @@ public class FaixaDAO {
 
     return resultados;
 }
+    
+    public static List<Faixa> listarPorPlaylist(Connection c, int idPlaylist)
+        throws SQLException {
+
+    String sql =
+        "SELECT m.id_musica, m.nome, m.duracao_seg, " +
+        "m.caminho_arquivo, m.letra_sincronizada, " +
+        "al.nome AS album, al.capa, ar.nome AS artista " +
+        "FROM playlist_musica pm " +
+        "JOIN musica m ON m.id_musica = pm.id_musica " +
+        "JOIN album al ON al.id_album = m.id_album " +
+        "JOIN artista ar ON ar.id_artista = al.id_artista " +
+        "WHERE pm.id_playlist = ? " +
+        "ORDER BY m.nome";
+
+    List<Faixa> lista = new ArrayList<>();
+
+    try (PreparedStatement ps = c.prepareStatement(sql)) {
+
+        ps.setInt(1, idPlaylist);
+
+        try (ResultSet rs = ps.executeQuery()) {
+            while (rs.next()) {
+                Faixa f = new Faixa();
+
+                f.id = rs.getInt("id_musica");
+                f.titulo = rs.getString("nome");
+                f.artista = rs.getString("artista");
+                f.album = rs.getString("album");
+                f.capaUrl = rs.getString("capa");
+                f.idDrive = rs.getString("caminho_arquivo");
+                f.letraSincronizada = rs.getString("letra_sincronizada");
+                f.duracaoSeg = rs.getInt("duracao_seg");
+
+                lista.add(f);
+            }
+        }
+    }
+
+    return lista;
+}
+    
 
 }

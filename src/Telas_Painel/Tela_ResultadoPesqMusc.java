@@ -15,14 +15,14 @@ import java.awt.image.BufferedImage;
  *
  * @author aluno
  */
-public class Tela_ResultadoPesq extends javax.swing.JPanel {
+public class Tela_ResultadoPesqMusc extends javax.swing.JPanel {
 private Faixa faixa;
 private Tela_Play player;
 private java.util.List<Faixa> resultados;
     /**
      * Creates new form Tela_ResultadoPesq
      */
-    public Tela_ResultadoPesq(
+    public Tela_ResultadoPesqMusc(
         Faixa faixa,
         java.util.List<Faixa> resultados,
         Tela_Play player) {
@@ -119,6 +119,8 @@ private java.util.List<Faixa> resultados;
         JBTocar = new javax.swing.JButton();
         jBFila = new javax.swing.JButton();
 
+        setBorder(javax.swing.BorderFactory.createBevelBorder(javax.swing.border.BevelBorder.RAISED));
+
         jLCapa.setHorizontalAlignment(javax.swing.SwingConstants.CENTER);
         jLCapa.setText("Capa");
 
@@ -132,8 +134,10 @@ private java.util.List<Faixa> resultados;
         jLDuracao.setText("Duração");
 
         JBTocar.setText("Tocar");
+        JBTocar.setCursor(new java.awt.Cursor(java.awt.Cursor.HAND_CURSOR));
 
         jBFila.setText("Fila");
+        jBFila.setCursor(new java.awt.Cursor(java.awt.Cursor.HAND_CURSOR));
 
         javax.swing.GroupLayout layout = new javax.swing.GroupLayout(this);
         this.setLayout(layout);
@@ -147,7 +151,7 @@ private java.util.List<Faixa> resultados;
                     .addComponent(jLTitulo, javax.swing.GroupLayout.PREFERRED_SIZE, 310, javax.swing.GroupLayout.PREFERRED_SIZE)
                     .addComponent(jLArtista, javax.swing.GroupLayout.PREFERRED_SIZE, 310, javax.swing.GroupLayout.PREFERRED_SIZE)
                     .addComponent(jLDuracao, javax.swing.GroupLayout.PREFERRED_SIZE, 310, javax.swing.GroupLayout.PREFERRED_SIZE))
-                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED, 172, Short.MAX_VALUE)
+                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED, 168, Short.MAX_VALUE)
                 .addComponent(JBTocar, javax.swing.GroupLayout.PREFERRED_SIZE, 67, javax.swing.GroupLayout.PREFERRED_SIZE)
                 .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
                 .addComponent(jBFila, javax.swing.GroupLayout.PREFERRED_SIZE, 67, javax.swing.GroupLayout.PREFERRED_SIZE)

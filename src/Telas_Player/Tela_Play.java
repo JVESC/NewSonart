@@ -36,6 +36,7 @@ private DiscoVinil vinil;
     private final Map<String, BufferedImage> cacheCapas = new HashMap<>();
     private java.util.function.Consumer<Faixa> acaoExpandirLetra;
     private java.util.function.Consumer<Double> acaoAtualizarTempo;
+    private java.util.function.Consumer<Faixa> acaoAdicionarALista;
     
  
     private List<Faixa> fila = new ArrayList<>();
@@ -56,8 +57,45 @@ private DiscoVinil vinil;
         jPanel1.add(vinil, BorderLayout.CENTER);
  
         configurarControles();
+        configurarMenu();
         carregarFila();
     }
+    
+    
+    private void configurarMenu() {
+
+    jBMenu.addActionListener(e -> {
+
+        if (faixaAtual == null) {
+            javax.swing.JOptionPane.showMessageDialog(
+                this, "Nenhuma música está tocando.");
+            return;
+        }
+
+        Telas_Painel.Tela_MenuPlay painelMenu = new Telas_Painel.Tela_MenuPlay();
+        javax.swing.JPopupMenu menu = new javax.swing.JPopupMenu();
+
+        painelMenu.setAcoes(
+            () -> {
+                menu.setVisible(false);
+                abrirMenuListas();
+            },
+            null,   // Ver Música (depois)
+            null    // Ver Album (depois)
+        );
+
+        menu.add(painelMenu);
+
+        // abre PARA CIMA, porque o player fica no rodapé
+        menu.show(jBMenu, 0, -painelMenu.getPreferredSize().height);
+    });
+}
+
+private void abrirMenuListas() {
+    if (acaoAdicionarALista != null && faixaAtual != null) {
+        acaoAdicionarALista.accept(faixaAtual);
+    }
+}
     
     private void atualizarPreviaLetra(Faixa faixa) {
     if (faixa == null
@@ -80,6 +118,10 @@ private DiscoVinil vinil;
         java.util.function.Consumer<Faixa> acao) {
 
     this.acaoExpandirLetra = acao;
+}
+    
+    public void setAcaoAdicionarALista(java.util.function.Consumer<Faixa> acao) {
+    this.acaoAdicionarALista = acao;
 }
     
     public void setAcaoAtualizarTempo(
@@ -405,18 +447,22 @@ private DiscoVinil vinil;
         jScrollPane1 = new javax.swing.JScrollPane();
         jTPreviaLetra = new javax.swing.JTextArea();
         jBExpandirLetra = new javax.swing.JButton();
+        jBFila = new javax.swing.JButton();
 
         setPreferredSize(new java.awt.Dimension(420, 700));
 
         btnVoltar.setText("Voltar");
+        btnVoltar.setCursor(new java.awt.Cursor(java.awt.Cursor.HAND_CURSOR));
 
         btnPlay.setText("Tocar");
+        btnPlay.setCursor(new java.awt.Cursor(java.awt.Cursor.HAND_CURSOR));
 
         btnAvancar.setText("Avançar");
-        btnAvancar.setCursor(new java.awt.Cursor(java.awt.Cursor.DEFAULT_CURSOR));
+        btnAvancar.setCursor(new java.awt.Cursor(java.awt.Cursor.HAND_CURSOR));
 
         jPanel1.setAlignmentX(0.0F);
         jPanel1.setAlignmentY(0.0F);
+        jPanel1.setCursor(new java.awt.Cursor(java.awt.Cursor.DEFAULT_CURSOR));
         jPanel1.setPreferredSize(new java.awt.Dimension(420, 700));
 
         javax.swing.GroupLayout jPanel1Layout = new javax.swing.GroupLayout(jPanel1);
@@ -427,7 +473,7 @@ private DiscoVinil vinil;
         );
         jPanel1Layout.setVerticalGroup(
             jPanel1Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-            .addGap(0, 226, Short.MAX_VALUE)
+            .addGap(0, 238, Short.MAX_VALUE)
         );
 
         lblTitulo.setFont(new java.awt.Font("Adwaita Sans", 1, 14)); // NOI18N
@@ -438,9 +484,10 @@ private DiscoVinil vinil;
 
         lblTempo.setText("Nada a Mostrar");
 
-        jBMenu.setText("jButton1");
+        jBMenu.setText("Menu");
 
         jBCurtir.setText("Curtir");
+        jBCurtir.setCursor(new java.awt.Cursor(java.awt.Cursor.HAND_CURSOR));
 
         jLabel1.setText("Letra Musica:");
 
@@ -450,6 +497,7 @@ private DiscoVinil vinil;
         jScrollPane1.setViewportView(jTPreviaLetra);
 
         jBExpandirLetra.setText("Expandir");
+        jBExpandirLetra.setCursor(new java.awt.Cursor(java.awt.Cursor.HAND_CURSOR));
 
         javax.swing.GroupLayout jPLetraLayout = new javax.swing.GroupLayout(jPLetra);
         jPLetra.setLayout(jPLetraLayout);
@@ -475,30 +523,40 @@ private DiscoVinil vinil;
                     .addComponent(jBExpandirLetra, javax.swing.GroupLayout.PREFERRED_SIZE, 0, Short.MAX_VALUE)
                     .addComponent(jLabel1, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE))
                 .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
-                .addComponent(jScrollPane1, javax.swing.GroupLayout.DEFAULT_SIZE, 145, Short.MAX_VALUE))
+                .addComponent(jScrollPane1, javax.swing.GroupLayout.DEFAULT_SIZE, 151, Short.MAX_VALUE))
         );
+
+        jBFila.setText("Fila");
+        jBFila.setCursor(new java.awt.Cursor(java.awt.Cursor.HAND_CURSOR));
 
         javax.swing.GroupLayout layout = new javax.swing.GroupLayout(this);
         this.setLayout(layout);
         layout.setHorizontalGroup(
             layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
             .addGroup(layout.createSequentialGroup()
+                .addContainerGap()
                 .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
                     .addGroup(layout.createSequentialGroup()
-                        .addGap(24, 24, 24)
-                        .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-                            .addGroup(layout.createSequentialGroup()
-                                .addGap(0, 0, Short.MAX_VALUE)
-                                .addComponent(jPanel1, javax.swing.GroupLayout.PREFERRED_SIZE, 270, javax.swing.GroupLayout.PREFERRED_SIZE)
-                                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.UNRELATED)
-                                .addComponent(jBMenu, javax.swing.GroupLayout.PREFERRED_SIZE, 62, javax.swing.GroupLayout.PREFERRED_SIZE))
+                        .addGap(0, 0, Short.MAX_VALUE)
+                        .addComponent(jPanel1, javax.swing.GroupLayout.PREFERRED_SIZE, 270, javax.swing.GroupLayout.PREFERRED_SIZE)
+                        .addGap(92, 92, 92))
+                    .addGroup(javax.swing.GroupLayout.Alignment.TRAILING, layout.createSequentialGroup()
+                        .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.TRAILING)
                             .addGroup(layout.createSequentialGroup()
                                 .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.TRAILING, false)
                                     .addComponent(lblTempo, javax.swing.GroupLayout.Alignment.LEADING, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
                                     .addComponent(lblTitulo, javax.swing.GroupLayout.Alignment.LEADING, javax.swing.GroupLayout.DEFAULT_SIZE, 227, Short.MAX_VALUE)
                                     .addComponent(lblArtista, javax.swing.GroupLayout.Alignment.LEADING, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE))
                                 .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
-                                .addComponent(jBCurtir))))
+                                .addComponent(jBCurtir))
+                            .addGroup(layout.createSequentialGroup()
+                                .addComponent(jBMenu, javax.swing.GroupLayout.PREFERRED_SIZE, 94, javax.swing.GroupLayout.PREFERRED_SIZE)
+                                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
+                                .addComponent(jBFila, javax.swing.GroupLayout.PREFERRED_SIZE, 86, javax.swing.GroupLayout.PREFERRED_SIZE)))
+                        .addGap(24, 24, 24))))
+            .addGroup(layout.createSequentialGroup()
+                .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+                    .addComponent(jPLetra, javax.swing.GroupLayout.Alignment.TRAILING, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
                     .addGroup(layout.createSequentialGroup()
                         .addContainerGap()
                         .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
@@ -510,23 +568,19 @@ private DiscoVinil vinil;
                                 .addComponent(btnPlay, javax.swing.GroupLayout.PREFERRED_SIZE, 90, javax.swing.GroupLayout.PREFERRED_SIZE)
                                 .addGap(18, 18, 18)
                                 .addComponent(btnAvancar, javax.swing.GroupLayout.PREFERRED_SIZE, 90, javax.swing.GroupLayout.PREFERRED_SIZE)))
-                        .addGap(0, 0, Short.MAX_VALUE)))
-                .addGap(24, 24, 24))
-            .addGroup(javax.swing.GroupLayout.Alignment.TRAILING, layout.createSequentialGroup()
-                .addComponent(jPLetra, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
+                        .addGap(0, 18, Short.MAX_VALUE)))
                 .addContainerGap())
         );
         layout.setVerticalGroup(
             layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
             .addGroup(layout.createSequentialGroup()
-                .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-                    .addGroup(layout.createSequentialGroup()
-                        .addGap(17, 17, 17)
-                        .addComponent(jBMenu, javax.swing.GroupLayout.PREFERRED_SIZE, 51, javax.swing.GroupLayout.PREFERRED_SIZE))
-                    .addGroup(layout.createSequentialGroup()
-                        .addGap(32, 32, 32)
-                        .addComponent(jPanel1, javax.swing.GroupLayout.PREFERRED_SIZE, 226, javax.swing.GroupLayout.PREFERRED_SIZE)))
-                .addGap(38, 38, 38)
+                .addContainerGap()
+                .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
+                    .addComponent(jBMenu)
+                    .addComponent(jBFila))
+                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
+                .addComponent(jPanel1, javax.swing.GroupLayout.PREFERRED_SIZE, 238, javax.swing.GroupLayout.PREFERRED_SIZE)
+                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.UNRELATED)
                 .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
                     .addComponent(lblTitulo)
                     .addComponent(jBCurtir))
@@ -554,6 +608,7 @@ private DiscoVinil vinil;
     private javax.swing.JButton btnVoltar;
     private javax.swing.JButton jBCurtir;
     private javax.swing.JButton jBExpandirLetra;
+    private javax.swing.JButton jBFila;
     private javax.swing.JButton jBMenu;
     private javax.swing.JLabel jLabel1;
     private javax.swing.JPanel jPLetra;

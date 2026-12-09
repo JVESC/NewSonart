@@ -8,6 +8,12 @@ import java.awt.BorderLayout;
 import java.awt.CardLayout;
 import javax.swing.JOptionPane;
 import Telas_Painel.*;
+import Dados.Conexao;
+import Dados.SessaoUsuario;
+import java.sql.Connection;
+import java.sql.PreparedStatement;
+import java.sql.ResultSet;
+import javax.swing.JOptionPane;
 /**
  *
  * @author jvitor
@@ -21,6 +27,8 @@ public class Dashboard_NaoADM extends javax.swing.JFrame {
     private String telaAtual = "inicio";
     private String telaAnteriorLetra = "inicio";
     private boolean letraExpandida = false;
+    private Tela_Biblioteca telaBiblioteca;
+    private Tela_EditarListaRepro telaEditarLista;
     
 
     /**
@@ -35,6 +43,101 @@ public class Dashboard_NaoADM extends javax.swing.JFrame {
     configurarMenu();
 
     }
+    private void abrirEdicaoPlaylist(int id) {
+    telaEditarLista.carregarLista(id);
+    abrirTela("EditarListaRepro");
+}
+    
+    private void excluirPlaylist(int id) {
+
+    String nomePlaylist = "";
+
+    String sqlBusca = "SELECT nome FROM playlist "
+                    + "WHERE id_playlist = ? AND id_usuario = ?";
+
+    try (Connection con = Conexao.abrir();
+         PreparedStatement stmt = con.prepareStatement(sqlBusca)) {
+
+        stmt.setInt(1, id);
+        stmt.setInt(2, SessaoUsuario.getIdUsuario());
+
+        try (ResultSet rs = stmt.executeQuery()) {
+            if (rs.next()) {
+                nomePlaylist = rs.getString("nome");
+            } else {
+                JOptionPane.showMessageDialog(this,
+                    "Lista de Reprodução não encontrada.");
+                return;
+            }
+        }
+
+    } catch (Exception e) {
+        JOptionPane.showMessageDialog(this,
+            "Erro ao buscar Lista de Reprodução: " + e.getMessage());
+        return;
+    }
+
+    Tela_ExcluirListaRepro telaExcluir = new Tela_ExcluirListaRepro();
+
+    boolean confirmou = telaExcluir.mostrarConfirmacao(
+        this,
+        nomePlaylist
+    );
+
+    telaExcluir.dispose();
+
+    if (!confirmou) {
+        return;
+    }
+
+    String sqlMusicas = "DELETE FROM playlist_musica "
+                      + "WHERE id_playlist = ?";
+
+    String sqlPlaylist = "DELETE FROM playlist "
+                       + "WHERE id_playlist = ? AND id_usuario = ?";
+
+    try (Connection con = Conexao.abrir()) {
+
+        con.setAutoCommit(false);
+
+        try (PreparedStatement stmtMusicas =
+                 con.prepareStatement(sqlMusicas);
+             PreparedStatement stmtPlaylist =
+                 con.prepareStatement(sqlPlaylist)) {
+
+            stmtMusicas.setInt(1, id);
+            stmtMusicas.executeUpdate();
+
+            stmtPlaylist.setInt(1, id);
+            stmtPlaylist.setInt(2, SessaoUsuario.getIdUsuario());
+
+            int linhas = stmtPlaylist.executeUpdate();
+
+            if (linhas > 0) {
+                con.commit();
+
+                JOptionPane.showMessageDialog(this,
+                    "Lista de Reprodução excluída com sucesso!");
+
+                abrirTela("biblioteca");
+
+            } else {
+                con.rollback();
+
+                JOptionPane.showMessageDialog(this,
+                    "Não foi possível excluir a Lista de Reprodução.");
+            }
+
+        } catch (Exception e) {
+            con.rollback();
+            throw e;
+        }
+
+    } catch (Exception e) {
+        JOptionPane.showMessageDialog(this,
+            "Erro ao excluir Lista de Reprodução: " + e.getMessage());
+    }
+}
     
     private void configurarPlayer() {
     jPPlay.setLayout(new BorderLayout());
@@ -66,12 +169,38 @@ public class Dashboard_NaoADM extends javax.swing.JFrame {
     Tela_Pesquisa telaPesquisa = new Tela_Pesquisa(player);
     jPCentral.add(telaPesquisa, "pesquisa");
 
-    jPCentral.add(new Tela_Musicas(), "musicas");
+    jPCentral.add(new Tela_Curtidas(), "musicas");
     jPCentral.add(new Tela_Artistas(), "artistas");
-    jPCentral.add(new Tela_ListaRepro(), "playlists");
+    jPCentral.add(new Tela_IconListaRepro(), "playlists");
     jPCentral.add(new Tela_Favoritas(), "favoritas");
     jPCentral.add(new Tela_Conta(), "conta");
+    telaBiblioteca = new Tela_Biblioteca();
+    telaBiblioteca.setAcoesPlaylist(
+    id -> abrirEdicaoPlaylist(id),
+    id -> excluirPlaylist(id)
+);
     
+    telaEditarLista = new Tela_EditarListaRepro();
+
+    telaEditarLista.setAcaoVoltar(() -> abrirTela("biblioteca"));
+
+    jPCentral.add(telaEditarLista, "EditarListaRepro");
+
+    Tela_CriarListaRepro telaCriarLista = new Tela_CriarListaRepro();
+
+    // Ação do botão Criar
+    telaBiblioteca.setAcaoCriar(() ->
+        abrirTela("CriarListaRepro")
+    );
+
+    // Ação do botão Voltar
+    telaCriarLista.setAcaoVoltar(() ->
+        abrirTela("biblioteca")
+    );
+
+    // Adicionando as telas ao JPCentral
+    jPCentral.add(telaBiblioteca, "biblioteca");
+    jPCentral.add(telaCriarLista, "CriarListaRepro");
     telaLetra = new Tela_Letra();
 
     jPCentral.add(telaLetra, "letra");
@@ -87,7 +216,7 @@ public class Dashboard_NaoADM extends javax.swing.JFrame {
     );
 
     jBBibli.addActionListener(e ->
-        abrirTela("playlists")
+        abrirTela("biblioteca")
     );
 
     abrirTela("inicio");
@@ -97,11 +226,15 @@ public class Dashboard_NaoADM extends javax.swing.JFrame {
     letraExpandida = false;
     telaAtual = tela;
 
+    if (tela.equals("biblioteca")) {
+        telaBiblioteca.atualizarBiblioteca();
+    }
+
     layoutCentral.show(jPCentral, tela);
 
     jPCentral.revalidate();
     jPCentral.repaint();
-}
+    }
     
     private void configurarMenu() {
 
@@ -137,6 +270,16 @@ private void recolherLetra() {
     jPCentral.revalidate();
     jPCentral.repaint();
 }
+
+private void AbrirCriaLista(){
+    letraExpandida = true;
+
+    layoutCentral.show(jPCentral, "CriarLista");
+
+    jPCentral.revalidate();
+    jPCentral.repaint();
+
+}
     /**
      * This method is called from within the constructor to initialize the form.
      * WARNING: Do NOT modify this code. The content of this method is always
@@ -146,12 +289,15 @@ private void recolherLetra() {
     // <editor-fold defaultstate="collapsed" desc="Generated Code">//GEN-BEGIN:initComponents
     private void initComponents() {
 
+        jMenuItem1 = new javax.swing.JMenuItem();
         jPPlay = new javax.swing.JPanel();
         jPCentral = new javax.swing.JPanel();
         jBInicio = new javax.swing.JButton();
         jBBibli = new javax.swing.JButton();
         jBPesq = new javax.swing.JButton();
         jBConta = new javax.swing.JButton();
+
+        jMenuItem1.setText("jMenuItem1");
 
         setDefaultCloseOperation(javax.swing.WindowConstants.EXIT_ON_CLOSE);
         setTitle("Sonart");
@@ -202,13 +348,14 @@ private void recolherLetra() {
                 .addContainerGap()
                 .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
                     .addGroup(layout.createSequentialGroup()
-                        .addComponent(jBInicio, javax.swing.GroupLayout.PREFERRED_SIZE, 190, javax.swing.GroupLayout.PREFERRED_SIZE)
-                        .addGap(18, 18, 18)
-                        .addComponent(jBBibli, javax.swing.GroupLayout.PREFERRED_SIZE, 190, javax.swing.GroupLayout.PREFERRED_SIZE)
-                        .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED, 32, Short.MAX_VALUE)
-                        .addComponent(jBPesq, javax.swing.GroupLayout.PREFERRED_SIZE, 190, javax.swing.GroupLayout.PREFERRED_SIZE)
-                        .addGap(18, 18, 18)
-                        .addComponent(jBConta, javax.swing.GroupLayout.PREFERRED_SIZE, 190, javax.swing.GroupLayout.PREFERRED_SIZE))
+                        .addComponent(jBInicio, javax.swing.GroupLayout.PREFERRED_SIZE, 155, javax.swing.GroupLayout.PREFERRED_SIZE)
+                        .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.UNRELATED)
+                        .addComponent(jBBibli, javax.swing.GroupLayout.PREFERRED_SIZE, 155, javax.swing.GroupLayout.PREFERRED_SIZE)
+                        .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED, 16, Short.MAX_VALUE)
+                        .addComponent(jBPesq, javax.swing.GroupLayout.PREFERRED_SIZE, 155, javax.swing.GroupLayout.PREFERRED_SIZE)
+                        .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.UNRELATED)
+                        .addComponent(jBConta, javax.swing.GroupLayout.PREFERRED_SIZE, 156, javax.swing.GroupLayout.PREFERRED_SIZE)
+                        .addGap(167, 167, 167))
                     .addComponent(jPCentral, javax.swing.GroupLayout.DEFAULT_SIZE, 828, Short.MAX_VALUE))
                 .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
                 .addComponent(jPPlay, javax.swing.GroupLayout.PREFERRED_SIZE, 440, javax.swing.GroupLayout.PREFERRED_SIZE)
@@ -219,12 +366,11 @@ private void recolherLetra() {
             .addComponent(jPPlay, javax.swing.GroupLayout.DEFAULT_SIZE, 700, Short.MAX_VALUE)
             .addGroup(layout.createSequentialGroup()
                 .addContainerGap()
-                .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.TRAILING)
-                    .addGroup(javax.swing.GroupLayout.Alignment.LEADING, layout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
-                        .addComponent(jBConta)
-                        .addComponent(jBPesq, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE))
-                    .addGroup(javax.swing.GroupLayout.Alignment.LEADING, layout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
-                        .addComponent(jBInicio)
+                .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.TRAILING, false)
+                    .addComponent(jBInicio, javax.swing.GroupLayout.Alignment.LEADING)
+                    .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
+                        .addComponent(jBConta, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
+                        .addComponent(jBPesq)
                         .addComponent(jBBibli)))
                 .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
                 .addComponent(jPCentral, javax.swing.GroupLayout.DEFAULT_SIZE, 660, Short.MAX_VALUE))
@@ -261,6 +407,7 @@ private void recolherLetra() {
     private javax.swing.JButton jBConta;
     private javax.swing.JButton jBInicio;
     private javax.swing.JButton jBPesq;
+    private javax.swing.JMenuItem jMenuItem1;
     private javax.swing.JPanel jPCentral;
     private javax.swing.JPanel jPPlay;
     // End of variables declaration//GEN-END:variables

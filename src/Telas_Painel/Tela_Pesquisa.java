@@ -90,8 +90,8 @@ public class Tela_Pesquisa extends javax.swing.JPanel {
 
                         for (Faixa faixa : resultados) {
 
-                            Tela_ResultadoPesq resultado =
-                                new Tela_ResultadoPesq(
+                            Tela_ResultadoPesqMusc resultado =
+                                new Tela_ResultadoPesqMusc(
                                     faixa,
                                     resultados,
                                     player

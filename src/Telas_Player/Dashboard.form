@@ -123,16 +123,25 @@
     <Component class="javax.swing.JButton" name="jBInicio">
       <Properties>
         <Property name="text" type="java.lang.String" value="Inicio"/>
+        <Property name="cursor" type="java.awt.Cursor" editor="org.netbeans.modules.form.editors2.CursorEditor">
+          <Color id="Cursor em Forma de M&#xe3;o"/>
+        </Property>
       </Properties>
     </Component>
     <Component class="javax.swing.JButton" name="jBBibli">
       <Properties>
         <Property name="text" type="java.lang.String" value="biblioteca"/>
+        <Property name="cursor" type="java.awt.Cursor" editor="org.netbeans.modules.form.editors2.CursorEditor">
+          <Color id="Cursor em Forma de M&#xe3;o"/>
+        </Property>
       </Properties>
     </Component>
     <Component class="javax.swing.JButton" name="jBPesq">
       <Properties>
         <Property name="text" type="java.lang.String" value="Pesquisa"/>
+        <Property name="cursor" type="java.awt.Cursor" editor="org.netbeans.modules.form.editors2.CursorEditor">
+          <Color id="Cursor em Forma de M&#xe3;o"/>
+        </Property>
       </Properties>
       <Events>
         <EventHandler event="actionPerformed" listener="java.awt.event.ActionListener" parameters="java.awt.event.ActionEvent" handler="jBPesqActionPerformed"/>
@@ -141,6 +150,9 @@
     <Component class="javax.swing.JButton" name="jBConta">
       <Properties>
         <Property name="text" type="java.lang.String" value="Conta"/>
+        <Property name="cursor" type="java.awt.Cursor" editor="org.netbeans.modules.form.editors2.CursorEditor">
+          <Color id="Cursor em Forma de M&#xe3;o"/>
+        </Property>
       </Properties>
       <Events>
         <EventHandler event="actionPerformed" listener="java.awt.event.ActionListener" parameters="java.awt.event.ActionEvent" handler="jBContaActionPerformed"/>
@@ -149,6 +161,9 @@
     <Component class="javax.swing.JButton" name="jBADM">
       <Properties>
         <Property name="text" type="java.lang.String" value="ADM"/>
+        <Property name="cursor" type="java.awt.Cursor" editor="org.netbeans.modules.form.editors2.CursorEditor">
+          <Color id="Cursor em Forma de M&#xe3;o"/>
+        </Property>
       </Properties>
       <Events>
         <EventHandler event="actionPerformed" listener="java.awt.event.ActionListener" parameters="java.awt.event.ActionEvent" handler="jBADMActionPerformed"/>
