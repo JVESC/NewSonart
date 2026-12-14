@@ -153,7 +153,7 @@ public class Tela_Login extends javax.swing.JFrame {
             return;
         }
 
-        String SQL = "SELECT id_usuario, nome, email, is_admin, senha_hash "
+        String SQL = "SELECT id_usuario, nome, email, is_admin, senha_hash, EXTRACT(YEAR FROM criado_em) AS criado_em "
                    + "FROM usuario WHERE email = ?";
 
         try (Connection conexao = Conexao.abrir();
@@ -173,12 +173,15 @@ public class Tela_Login extends javax.swing.JFrame {
                         String nome = rs.getString("nome");
                         String emailUsuario = rs.getString("email");
                         boolean ADM = rs.getBoolean("is_admin");
+                        int ano = rs.getInt("criado_em");
+
 
                         SessaoUsuario.iniciarSessao(
                             idUsuario,
                             nome,
                             emailUsuario,
-                            ADM
+                            ADM,
+                            ano
                         );
 
                         if (ADM) {

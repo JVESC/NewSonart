@@ -9,21 +9,27 @@ package Dados;
  * @author jvitor
  */
 public class SessaoUsuario {
-     private static Integer idUsuario;
+    private static Integer idUsuario;
     private static String nome;
     private static String email;
     private static boolean admin;
+    private static int anoe;
 
     public static void iniciarSessao(
             int id, String nomeUsuario,
-            String emailUsuario, boolean administrador) {
+            String emailUsuario, boolean administrador, int ano) {
 
         idUsuario = id;
         nome = nomeUsuario;
         email = emailUsuario;
         admin = administrador;
+        anoe = ano;
     }
 
+    public static int getAno(){
+        return anoe;
+    }
+    
     public static Integer getIdUsuario() {
         return idUsuario;
     }
@@ -49,5 +55,6 @@ public class SessaoUsuario {
         nome = null;
         email = null;
         admin = false;
+        anoe = 0;
     }
 }
