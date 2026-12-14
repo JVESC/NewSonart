@@ -57,4 +57,14 @@ public class SessaoUsuario {
         admin = false;
         anoe = 0;
     }
+    
+    
+  public static void atualizarNome(String novoNome) {
+    nome = novoNome;
+}
+
+  public static void atualizarEmail(String novoEmail) {
+    email = novoEmail;
+}
+
 }
