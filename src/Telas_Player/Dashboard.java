@@ -33,6 +33,12 @@ public class Dashboard extends javax.swing.JFrame {
     private Tela_MenuListas telaMenuListas;
     private String telaAnteriorMenuListas = "inicio";
     private String voltarDoCriar = "biblioteca";
+    private Tela_Fila telaFila;
+    private String telaAnteriorFila = "inicio";
+    private Tela_Curtidas telaCurtidas;
+    private String telaAnteriorCurtidas = "inicio";
+    private Tela_Inicio telaInicio;
+    private String telaAnteriorLista = "biblioteca";
 
     /**
      * Creates new form Dashboard
@@ -40,6 +46,8 @@ public class Dashboard extends javax.swing.JFrame {
     public Dashboard() {
         
     initComponents();
+    
+    jBADM.setVisible(SessaoUsuario.isAdmin());
     
     configurarPlayer();
     configurarTelas();
@@ -52,6 +60,11 @@ public class Dashboard extends javax.swing.JFrame {
 }
     
     private void abrirLista(int id) {
+        
+    if (!telaAtual.equals("lista")) {
+    telaAnteriorLista = telaAtual;
+    }   
+    
     telaLista.carregarLista(id);
     abrirTela("lista");
 }
@@ -154,6 +167,13 @@ public class Dashboard extends javax.swing.JFrame {
 
     player.setAcaoExpandirLetra(this::abrirLetra);
     player.setAcaoAdicionarALista(this::abrirMenuListas);
+    player.setAcaoAbrirFila(() -> abrirFila());
+    player.setAcaoFilaMudou(() -> {
+    if (telaFila != null && "fila".equals(telaAtual)) {
+        atualizarTelaFila();
+    }
+    });
+    
     
     player.setAcaoAtualizarTempo(tempo -> {
     if (telaLetra != null && letraExpandida) {
@@ -173,12 +193,16 @@ public class Dashboard extends javax.swing.JFrame {
     layoutCentral = new CardLayout();
     jPCentral.setLayout(layoutCentral);
 
-    jPCentral.add(new Tela_Inicio(), "inicio");
+   telaInicio = new Tela_Inicio(player);
+    telaInicio.setAcaoAbrirLista(id -> abrirLista(id));
+    jPCentral.add(telaInicio, "inicio");
 
     Tela_Pesquisa telaPesquisa = new Tela_Pesquisa(player);
     jPCentral.add(telaPesquisa, "pesquisa");
 
-    jPCentral.add(new Tela_Curtidas(), "musicas");
+    telaCurtidas = new Tela_Curtidas(player);
+    telaCurtidas.setAcaoVoltar(() -> abrirTela(telaAnteriorCurtidas));
+    jPCentral.add(telaCurtidas, "curtidas");
     jPCentral.add(new Tela_Artistas(), "artistas");
     jPCentral.add(new Tela_IconListaRepro(), "playlists");
     jPCentral.add(new Tela_Favoritas(), "favoritas");
@@ -190,9 +214,10 @@ public class Dashboard extends javax.swing.JFrame {
 );
     
     telaBiblioteca.setAcaoAbrirLista(id -> abrirLista(id));
+    telaBiblioteca.setAcaoAbrirCurtidas(() -> abrirCurtidas());
 
 telaLista = new Tela_Lista(player);
-telaLista.setAcaoVoltar(() -> abrirTela("biblioteca"));
+telaLista.setAcaoVoltar(() -> abrirTela(telaAnteriorLista));
 jPCentral.add(telaLista, "lista");
     
     telaEditarLista = new Tela_EditarListaRepro();
@@ -223,6 +248,16 @@ telaCriarLista.setAcaoVoltar(() ->
     abrirTela("CriarListaRepro");
 });
     jPCentral.add(telaMenuListas, "menulistas");
+    
+    
+    telaFila = new Tela_Fila();
+    telaFila.setAcoes(
+        pos -> player.tocarDaFila(pos),
+        pos -> player.removerDaFila(pos)
+    );
+    telaFila.setAcaoVoltar(() -> abrirTela(telaAnteriorFila));   // <- nova
+    jPCentral.add(telaFila, "fila");
+
     jPCentral.add(telaCriarLista, "CriarListaRepro");
     telaLetra = new Tela_Letra();
 
@@ -248,13 +283,22 @@ telaCriarLista.setAcaoVoltar(() ->
     private void abrirTela(String tela) {
     letraExpandida = false;
     telaAtual = tela;
-
+    
     if (tela.equals("biblioteca")) {
         telaBiblioteca.atualizarBiblioteca();
     }
+    if (tela.equals("inicio") && telaInicio != null) {
+    telaInicio.atualizar();
+    }
     if (tela.equals("menulistas")) {
-    telaMenuListas.carregarListas();
-}
+        telaMenuListas.carregarListas();
+    }
+    if (tela.equals("fila")) {
+        atualizarTelaFila();
+    }
+    if (tela.equals("curtidas")) {
+        telaCurtidas.carregarCurtidas();
+    }
 
     layoutCentral.show(jPCentral, tela);
 
@@ -296,6 +340,25 @@ telaCriarLista.setAcaoVoltar(() ->
 
     telaMenuListas.setFaixa(faixa);
     abrirTela("menulistas");
+}
+    
+    private void atualizarTelaFila() {
+    telaFila.atualizar(player.getFilaUsuario());
+    }
+    
+    private void abrirFila() {
+    // guarda de onde veio, para o Voltar retornar à tela certa
+    if (!telaAtual.equals("fila")) {
+        telaAnteriorFila = telaAtual;
+    }
+    abrirTela("fila");
+}
+    
+private void abrirCurtidas() {
+    if (!telaAtual.equals("curtidas")) {
+        telaAnteriorCurtidas = telaAtual;
+    }
+    abrirTela("curtidas");
 }
 
 private void recolherLetra() {

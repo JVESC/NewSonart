@@ -5,7 +5,6 @@
 package Telas_Perfil;
 import Dados.Conexao;
 import Telas_Player.Dashboard;
-import Telas_Player.Dashboard_NaoADM;
 import com.formdev.flatlaf.FlatDarkLaf;
 import com.formdev.flatlaf.extras.FlatSVGIcon;
 import javax.swing.JOptionPane;
@@ -191,9 +190,6 @@ public class Tela_Login extends javax.swing.JFrame {
                                 JOptionPane.INFORMATION_MESSAGE
                             );
 
-                            Dashboard board = new Dashboard();
-                            board.setVisible(true);
-
                         } else {
 
                             JOptionPane.showMessageDialog(
@@ -202,10 +198,10 @@ public class Tela_Login extends javax.swing.JFrame {
                                 "Sucesso",
                                 JOptionPane.INFORMATION_MESSAGE
                             );
-
-                            Dashboard_NaoADM boardNAO = new Dashboard_NaoADM();
-                            boardNAO.setVisible(true);
                         }
+
+                        Dashboard board = new Dashboard();
+                        board.setVisible(true);
 
                         this.dispose();
 

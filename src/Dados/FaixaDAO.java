@@ -132,6 +132,104 @@ public class FaixaDAO {
 
     return lista;
 }
+public static List<Faixa> listarCurtidas(Connection c, int idUsuario)
+        throws SQLException {
+
+    String sql =
+        "SELECT m.id_musica, m.nome, m.duracao_seg, " +
+        "m.caminho_arquivo, m.letra_sincronizada, " +
+        "al.nome AS album, al.capa, ar.nome AS artista " +
+        "FROM curtida cu " +
+        "JOIN musica m ON m.id_musica = cu.id_musica " +
+        "JOIN album al ON al.id_album = m.id_album " +
+        "JOIN artista ar ON ar.id_artista = al.id_artista " +
+        "WHERE cu.id_usuario = ? " +
+        "ORDER BY cu.curtida_em DESC";
+
+    List<Faixa> lista = new ArrayList<>();
+
+    try (PreparedStatement ps = c.prepareStatement(sql)) {
+
+        ps.setInt(1, idUsuario);
+
+        try (ResultSet rs = ps.executeQuery()) {
+            while (rs.next()) {
+                Faixa f = new Faixa();
+
+                f.id = rs.getInt("id_musica");
+                f.titulo = rs.getString("nome");
+                f.artista = rs.getString("artista");
+                f.album = rs.getString("album");
+                f.capaUrl = rs.getString("capa");
+                f.idDrive = rs.getString("caminho_arquivo");
+                f.letraSincronizada = rs.getString("letra_sincronizada");
+                f.duracaoSeg = rs.getInt("duracao_seg");
+
+                lista.add(f);
+            }
+        }
+    }
+
+    return lista;
+}
+
+public static boolean estaCurtida(Connection c, int idUsuario, int idMusica)
+        throws SQLException {
+
+    String sql = "SELECT 1 FROM curtida WHERE id_usuario = ? AND id_musica = ?";
+
+    try (PreparedStatement ps = c.prepareStatement(sql)) {
+        ps.setInt(1, idUsuario);
+        ps.setInt(2, idMusica);
+
+        try (ResultSet rs = ps.executeQuery()) {
+            return rs.next();
+        }
+    }
+}
+
+public static void curtir(Connection c, int idUsuario, int idMusica)
+        throws SQLException {
+
+    String sql = "INSERT INTO curtida (id_usuario, id_musica) VALUES (?, ?) "
+               + "ON CONFLICT DO NOTHING";
+
+    try (PreparedStatement ps = c.prepareStatement(sql)) {
+        ps.setInt(1, idUsuario);
+        ps.setInt(2, idMusica);
+        ps.executeUpdate();
+    }
+}
+
+public static void descurtir(Connection c, int idUsuario, int idMusica)
+        throws SQLException {
+
+    String sql = "DELETE FROM curtida WHERE id_usuario = ? AND id_musica = ?";
+
+    try (PreparedStatement ps = c.prepareStatement(sql)) {
+        ps.setInt(1, idUsuario);
+        ps.setInt(2, idMusica);
+        ps.executeUpdate();
+    }
+}    
+
+public static void removerDaPlaylist(Connection c, int idUsuario,
+                                     int idPlaylist, int idMusica)
+        throws SQLException {
+
+    // só remove se a Lista pertencer ao usuário conectado
+    String sql = "DELETE FROM playlist_musica "
+               + "WHERE id_playlist = ? AND id_musica = ? "
+               + "AND id_playlist IN "
+               + "(SELECT id_playlist FROM playlist WHERE id_usuario = ?)";
+
+    try (PreparedStatement ps = c.prepareStatement(sql)) {
+        ps.setInt(1, idPlaylist);
+        ps.setInt(2, idMusica);
+        ps.setInt(3, idUsuario);
+        ps.executeUpdate();
+    }
+}
     
 
 }

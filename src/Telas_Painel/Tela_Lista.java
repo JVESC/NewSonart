@@ -54,6 +54,7 @@ public class Tela_Lista extends javax.swing.JPanel {
 public void carregarLista(int idPlaylist) {
     
     idAtual = idPlaylist;
+    registrarAcesso(idPlaylist);
     String sql = "SELECT nome, icone FROM playlist "
                + "WHERE id_playlist = ? AND id_usuario = ?";
 
@@ -90,6 +91,34 @@ public void carregarLista(int idPlaylist) {
     }
     carregarMusicas(idPlaylist);
 }
+private void registrarAcesso(int idPlaylist) {
+
+    Integer idUsuarioObj = Dados.SessaoUsuario.getIdUsuario();
+    if (idUsuarioObj == null) return;
+
+    final int idUsuario = idUsuarioObj;
+
+    new SwingWorker<Void, Void>() {
+
+        @Override
+        protected Void doInBackground() throws Exception {
+            try (Connection c = Conexao.abrir()) {
+                Dados.HistoricoDAO.registrarPlaylist(c, idUsuario, idPlaylist);
+            }
+            return null;
+        }
+
+        @Override
+        protected void done() {
+            try {
+                get();
+            } catch (Exception ex) {
+                ex.printStackTrace();
+            }
+        }
+
+    }.execute();
+}
 
 private void carregarMusicas(int idPlaylist) {
 
@@ -125,8 +154,10 @@ private void carregarMusicas(int idPlaylist) {
                 } else {
                     for (Faixa faixa : musicas) {
 
-                        Tela_ResultadoPesqMusc item =
-                            new Tela_ResultadoPesqMusc(faixa, musicas, player);
+                       Tela_ResultadoPesqLista item =
+                            new Tela_ResultadoPesqLista(
+                                faixa, musicas, player,
+                                () -> removerDaLista(idPlaylist, faixa));
 
                         item.setAlignmentX(Component.LEFT_ALIGNMENT);
                         item.setMaximumSize(
@@ -148,6 +179,42 @@ private void carregarMusicas(int idPlaylist) {
 
     }.execute();
 }
+
+private void removerDaLista(int idPlaylist, Faixa faixa) {
+
+    Integer idUsuarioObj = Dados.SessaoUsuario.getIdUsuario();
+    if (idUsuarioObj == null) return;
+
+    final int idUsuario = idUsuarioObj;
+
+    new SwingWorker<Void, Void>() {
+
+        @Override
+        protected Void doInBackground() throws Exception {
+            try (Connection c = Conexao.abrir()) {
+                FaixaDAO.removerDaPlaylist(c, idUsuario, idPlaylist, faixa.id);
+            }
+            return null;
+        }
+
+        @Override
+        protected void done() {
+            try {
+                get();
+
+                // só recarrega se a tela ainda mostra a mesma Lista
+                if (idAtual == idPlaylist) {
+                    carregarMusicas(idPlaylist);
+                }
+
+            } catch (Exception ex) {
+                JOptionPane.showMessageDialog(Tela_Lista.this,
+                    "Erro ao remover a música da Lista: " + ex.getMessage());
+            }
+        }
+
+    }.execute();
+}
     
 
     /**
@@ -164,7 +231,6 @@ private void carregarMusicas(int idPlaylist) {
         jBVoltar = new javax.swing.JButton();
         jScrollPane1 = new javax.swing.JScrollPane();
         jPanel1 = new javax.swing.JPanel();
-        jBEditar = new javax.swing.JButton();
         jBClassificar = new javax.swing.JButton();
 
         jLImagem.setHorizontalAlignment(javax.swing.SwingConstants.CENTER);
@@ -189,9 +255,6 @@ private void carregarMusicas(int idPlaylist) {
 
         jScrollPane1.setViewportView(jPanel1);
 
-        jBEditar.setText("Editar");
-        jBEditar.setCursor(new java.awt.Cursor(java.awt.Cursor.HAND_CURSOR));
-
         jBClassificar.setText("Classificar");
         jBClassificar.setCursor(new java.awt.Cursor(java.awt.Cursor.HAND_CURSOR));
 
@@ -213,10 +276,7 @@ private void carregarMusicas(int idPlaylist) {
                                 .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.UNRELATED)
                                 .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
                                     .addComponent(jLNomeLista, javax.swing.GroupLayout.PREFERRED_SIZE, 596, javax.swing.GroupLayout.PREFERRED_SIZE)
-                                    .addGroup(layout.createSequentialGroup()
-                                        .addComponent(jBEditar, javax.swing.GroupLayout.PREFERRED_SIZE, 154, javax.swing.GroupLayout.PREFERRED_SIZE)
-                                        .addGap(18, 18, 18)
-                                        .addComponent(jBClassificar, javax.swing.GroupLayout.PREFERRED_SIZE, 154, javax.swing.GroupLayout.PREFERRED_SIZE)))))))
+                                    .addComponent(jBClassificar, javax.swing.GroupLayout.PREFERRED_SIZE, 154, javax.swing.GroupLayout.PREFERRED_SIZE))))))
                 .addContainerGap(16, Short.MAX_VALUE))
         );
         layout.setVerticalGroup(
@@ -232,10 +292,8 @@ private void carregarMusicas(int idPlaylist) {
                     .addGroup(layout.createSequentialGroup()
                         .addComponent(jLNomeLista)
                         .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
-                        .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
-                            .addComponent(jBEditar)
-                            .addComponent(jBClassificar))
-                        .addGap(34, 34, 34)))
+                        .addComponent(jBClassificar)
+                        .addGap(39, 39, 39)))
                 .addComponent(jScrollPane1))
         );
     }// </editor-fold>//GEN-END:initComponents
@@ -243,7 +301,6 @@ private void carregarMusicas(int idPlaylist) {
 
     // Variables declaration - do not modify//GEN-BEGIN:variables
     private javax.swing.JButton jBClassificar;
-    private javax.swing.JButton jBEditar;
     private javax.swing.JButton jBVoltar;
     private javax.swing.JLabel jLImagem;
     private javax.swing.JLabel jLNomeLista;

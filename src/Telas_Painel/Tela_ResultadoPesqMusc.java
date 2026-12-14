@@ -52,7 +52,18 @@ private java.util.List<Faixa> resultados;
             player.reproduzirMusica(faixa, resultados);
         }
     });
+    jBFila.addActionListener(e -> {
+    if (player != null) {
+        player.adicionarNaFila(faixa);
 
+        // feedback rápido no próprio botão
+        jBFila.setText("Ok!");
+        javax.swing.Timer t = new javax.swing.Timer(1200, ev -> jBFila.setText("Fila"));
+        t.setRepeats(false);
+        t.start();
+    }
+});
+    
     carregarCapa();
 }
     

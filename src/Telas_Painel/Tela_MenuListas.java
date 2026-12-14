@@ -19,7 +19,7 @@ import java.util.HashMap;
 import java.util.Map;
 
 public class Tela_MenuListas extends javax.swing.JPanel {
-    private final Map<Integer, Tela_ResultadoPesqLista> cartoes = new HashMap<>();
+    private final Map<Integer, Tela_ResultadoPesqAddLista> cartoes = new HashMap<>();
     
     private Runnable acaoVoltar;
     private Runnable acaoCriar;
@@ -124,8 +124,8 @@ public class Tela_MenuListas extends javax.swing.JPanel {
                     } else {
                         for (Object[] l : listas) {
 
-                            Tela_ResultadoPesqLista item =
-                                new Tela_ResultadoPesqLista(
+                            Tela_ResultadoPesqAddLista item =
+                                new Tela_ResultadoPesqAddLista(
                                     (Integer) l[0],
                                     (String) l[1],
                                     (String) l[2],
@@ -199,7 +199,7 @@ public class Tela_MenuListas extends javax.swing.JPanel {
             protected void done() {
                 try {
                     boolean adicionada = get();
-                    Tela_ResultadoPesqLista cartao = cartoes.get(idPlaylist);
+                    Tela_ResultadoPesqAddLista cartao = cartoes.get(idPlaylist);
                     if (cartao != null) {
                         cartao.setSalvarVisivel(false);
                     }

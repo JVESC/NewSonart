@@ -41,6 +41,7 @@ public class Tela_Biblioteca extends javax.swing.JPanel {
     private IntConsumer acaoEditar;
     private IntConsumer acaoExcluir;
     private IntConsumer acaoAbrir;
+    private Runnable acaoAbrirCurtidas;
     
     public void setAcaoAbrirLista(IntConsumer abrir) {
     this.acaoAbrir = abrir;
@@ -60,11 +61,19 @@ public class Tela_Biblioteca extends javax.swing.JPanel {
     jScrollPane1.setHorizontalScrollBarPolicy(
         javax.swing.JScrollPane.HORIZONTAL_SCROLLBAR_NEVER
     );
+    jBCurtidas.addActionListener(e -> {
+    if (acaoAbrirCurtidas != null) {
+        acaoAbrirCurtidas.run();
+    }
+});
 }
     
     public void setAcaoCriar(Runnable acao) {
     this.acaoCriar = acao;
     }
+    public void setAcaoAbrirCurtidas(Runnable acao) {
+    this.acaoAbrirCurtidas = acao;
+}
     public void atualizarBiblioteca() {
 
         jPanel1.removeAll();

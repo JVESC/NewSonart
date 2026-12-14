@@ -4,19 +4,73 @@
  */
 package Telas_Painel;
 
-/**
- *
- * @author jvitor
- */
+import Dados.Faixa;
+import java.awt.Component;
+import java.awt.Dimension;
+import java.util.List;
+import java.util.function.IntConsumer;
+import javax.swing.Box;
+import javax.swing.BoxLayout;
+import javax.swing.JLabel;
+
 public class Tela_Fila extends javax.swing.JPanel {
 
-    /**
-     * Creates new form Tela_Fila
-     */
+    private IntConsumer acaoTocar;
+    private IntConsumer acaoExcluir;
+    private Runnable acaoVoltar;
+
     public Tela_Fila() {
         initComponents();
+
+        jPanel1.setLayout(new BoxLayout(jPanel1, BoxLayout.Y_AXIS));
+        jPanel1.setBackground(jScrollPane1.getBackground());
+        jBVoltar.addActionListener(e -> {
+    if (acaoVoltar != null) {
+        acaoVoltar.run();
+    }
+});
     }
 
+    public void setAcoes(IntConsumer tocar, IntConsumer excluir) {
+        this.acaoTocar = tocar;
+        this.acaoExcluir = excluir;
+    }
+    
+    public void setAcaoVoltar(Runnable acao) {
+    this.acaoVoltar = acao;
+    }
+
+    public void atualizar(List<Faixa> fila) {
+
+        jPanel1.removeAll();
+
+        if (fila.isEmpty()) {
+            JLabel vazio = new JLabel(
+                "A Fila está vazia. Use o botão \"Fila\" nas músicas da pesquisa.");
+            vazio.setAlignmentX(Component.LEFT_ALIGNMENT);
+            jPanel1.add(vazio);
+        } else {
+            for (int i = 0; i < fila.size(); i++) {
+
+                final int posicao = i;
+
+                Tela_ResultadoPesqFIla item = new Tela_ResultadoPesqFIla(
+                    fila.get(i),
+                    () -> { if (acaoTocar != null) acaoTocar.accept(posicao); },
+                    () -> { if (acaoExcluir != null) acaoExcluir.accept(posicao); }
+                );
+
+                item.setAlignmentX(Component.LEFT_ALIGNMENT);
+                item.setMaximumSize(new Dimension(Integer.MAX_VALUE, 100));
+
+                jPanel1.add(item);
+                jPanel1.add(Box.createVerticalStrut(8));
+            }
+        }
+
+        jPanel1.revalidate();
+        jPanel1.repaint();
+    }
     /**
      * This method is called from within the constructor to initialize the form.
      * WARNING: Do NOT modify this code. The content of this method is always
@@ -29,6 +83,7 @@ public class Tela_Fila extends javax.swing.JPanel {
         jLabel1 = new javax.swing.JLabel();
         jScrollPane1 = new javax.swing.JScrollPane();
         jPanel1 = new javax.swing.JPanel();
+        jBVoltar = new javax.swing.JButton();
 
         jLabel1.setFont(new java.awt.Font("Adwaita Sans", 1, 18)); // NOI18N
         jLabel1.setHorizontalAlignment(javax.swing.SwingConstants.CENTER);
@@ -48,6 +103,8 @@ public class Tela_Fila extends javax.swing.JPanel {
 
         jScrollPane1.setViewportView(jPanel1);
 
+        jBVoltar.setText("Voltar");
+
         javax.swing.GroupLayout layout = new javax.swing.GroupLayout(this);
         this.setLayout(layout);
         layout.setHorizontalGroup(
@@ -55,15 +112,22 @@ public class Tela_Fila extends javax.swing.JPanel {
             .addGroup(layout.createSequentialGroup()
                 .addContainerGap()
                 .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-                    .addComponent(jScrollPane1, javax.swing.GroupLayout.DEFAULT_SIZE, 816, Short.MAX_VALUE)
-                    .addComponent(jLabel1, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE))
+                    .addComponent(jScrollPane1)
+                    .addGroup(layout.createSequentialGroup()
+                        .addGap(6, 6, 6)
+                        .addComponent(jBVoltar)
+                        .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
+                        .addComponent(jLabel1, javax.swing.GroupLayout.PREFERRED_SIZE, 639, javax.swing.GroupLayout.PREFERRED_SIZE)
+                        .addGap(0, 0, Short.MAX_VALUE)))
                 .addContainerGap())
         );
         layout.setVerticalGroup(
             layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
             .addGroup(layout.createSequentialGroup()
                 .addContainerGap()
-                .addComponent(jLabel1, javax.swing.GroupLayout.PREFERRED_SIZE, 54, javax.swing.GroupLayout.PREFERRED_SIZE)
+                .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
+                    .addComponent(jLabel1, javax.swing.GroupLayout.PREFERRED_SIZE, 54, javax.swing.GroupLayout.PREFERRED_SIZE)
+                    .addComponent(jBVoltar))
                 .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
                 .addComponent(jScrollPane1)
                 .addContainerGap())
@@ -72,6 +136,7 @@ public class Tela_Fila extends javax.swing.JPanel {
 
 
     // Variables declaration - do not modify//GEN-BEGIN:variables
+    private javax.swing.JButton jBVoltar;
     private javax.swing.JLabel jLabel1;
     private javax.swing.JPanel jPanel1;
     private javax.swing.JScrollPane jScrollPane1;

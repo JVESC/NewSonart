@@ -37,6 +37,8 @@ private DiscoVinil vinil;
     private java.util.function.Consumer<Faixa> acaoExpandirLetra;
     private java.util.function.Consumer<Double> acaoAtualizarTempo;
     private java.util.function.Consumer<Faixa> acaoAdicionarALista;
+    private final List<Faixa> filaUsuario = new ArrayList<>();
+    private boolean faixaDaFila = false;   // a faixa atual veio da filaUsuario?
     
  
     private List<Faixa> fila = new ArrayList<>();
@@ -46,6 +48,9 @@ private DiscoVinil vinil;
     private int duracaoSeg = 0;
     private javax.swing.Timer timerUI;
     private Faixa faixaAtual;
+    
+    private Runnable acaoFilaMudou;
+    private Runnable acaoAbrirFila;
  
     public Tela_Play() {
         initComponents();
@@ -58,12 +63,19 @@ private DiscoVinil vinil;
  
         configurarControles();
         configurarMenu();
+        configurarCurtir();
         carregarFila();
     }
     
     
     private void configurarMenu() {
-
+    
+    jBFila.addActionListener(e -> {
+    if (acaoAbrirFila != null) {
+        acaoAbrirFila.run();
+    }
+});
+    
     jBMenu.addActionListener(e -> {
 
         if (faixaAtual == null) {
@@ -89,6 +101,78 @@ private DiscoVinil vinil;
         // abre PARA CIMA, porque o player fica no rodapé
         menu.show(jBMenu, 0, -painelMenu.getPreferredSize().height);
     });
+}
+    
+    private void configurarCurtir() {
+
+    jBCurtir.addActionListener(e -> {
+
+        Integer idUsuarioObj = Dados.SessaoUsuario.getIdUsuario();
+        if (faixaAtual == null || idUsuarioObj == null) return;
+
+        final int idUsuario = idUsuarioObj;
+        final Faixa f = faixaAtual;
+
+        new SwingWorker<Boolean, Void>() {
+
+            @Override
+            protected Boolean doInBackground() throws Exception {
+                try (Connection c = Conexao.abrir()) {
+                    if (FaixaDAO.estaCurtida(c, idUsuario, f.id)) {
+                        FaixaDAO.descurtir(c, idUsuario, f.id);
+                        return false;
+                    }
+                    FaixaDAO.curtir(c, idUsuario, f.id);
+                    return true;
+                }
+            }
+
+            @Override
+            protected void done() {
+                try {
+                    boolean curtida = get();
+                    if (faixaAtual == f) {
+                        jBCurtir.setText(curtida ? "Curtida" : "Curtir");
+                    }
+                } catch (Exception ex) {
+                    ex.printStackTrace();
+                }
+            }
+
+        }.execute();
+    });
+}
+
+private void atualizarBotaoCurtir(Faixa f) {
+
+    jBCurtir.setText("Curtir");
+
+    Integer idUsuarioObj = Dados.SessaoUsuario.getIdUsuario();
+    if (idUsuarioObj == null) return;
+
+    final int idUsuario = idUsuarioObj;
+
+    new SwingWorker<Boolean, Void>() {
+
+        @Override
+        protected Boolean doInBackground() throws Exception {
+            try (Connection c = Conexao.abrir()) {
+                return FaixaDAO.estaCurtida(c, idUsuario, f.id);
+            }
+        }
+
+        @Override
+        protected void done() {
+            try {
+                if (get() && faixaAtual == f) {
+                    jBCurtir.setText("Curtida");
+                }
+            } catch (Exception ex) {
+                ex.printStackTrace();
+            }
+        }
+
+    }.execute();
 }
 
 private void abrirMenuListas() {
@@ -231,35 +315,41 @@ private void abrirMenuListas() {
     // ---------------- troca de faixa ----------------
  
     private void selecionar(int i, boolean iniciar) {
-        if (fila.isEmpty()) return;
-        int n = fila.size();
-        indice = ((i % n) + n) % n;
-        Faixa f = fila.get(indice);
-        faixaAtual = f;
-        atualizarPreviaLetra(f);
- 
-        player.parar();
-        faixaCarregada = false;
-        timerUI.stop();
- 
-        lblTitulo.setText(f.titulo);
-        lblArtista.setText(f.artista + " - " + f.album);
-        definirDuracao(f.duracaoSeg);
-        jSTempo.setValue(0);
-        jSTempo.setEnabled(true);
-        vinil.setProgresso(0);
-        carregarCapa(f.capaUrl);
- 
-        if (iniciar) {
-            iniciarReproducao(f);
-        } else {
-            tocando = false;
-            vinil.pausar();
-            btnPlay.setText("Play");
-        }
+    if (fila.isEmpty()) return;
+    int n = fila.size();
+    indice = ((i % n) + n) % n;
+    faixaDaFila = false;
+    aplicarFaixa(fila.get(indice), iniciar);
+}
+
+private void aplicarFaixa(Faixa f, boolean iniciar) {
+    faixaAtual = f;
+    atualizarPreviaLetra(f);
+
+    player.parar();
+    faixaCarregada = false;
+    timerUI.stop();
+
+    lblTitulo.setText(f.titulo);
+    lblArtista.setText(f.artista + " - " + f.album);
+    definirDuracao(f.duracaoSeg);
+    jSTempo.setValue(0);
+    jSTempo.setEnabled(true);
+    vinil.setProgresso(0);
+    carregarCapa(f.capaUrl);
+    atualizarBotaoCurtir(f);
+
+    if (iniciar) {
+        iniciarReproducao(f);
+    } else {
+        tocando = false;
+        vinil.pausar();
+        btnPlay.setText("Tocar");
     }
+}
  
     private void iniciarReproducao(Faixa f) {
+        registrarHistorico(f);
         faixaCarregada = true;
         tocando = true;
         player.tocar(f.idDrive);
@@ -267,6 +357,34 @@ private void abrirMenuListas() {
         timerUI.start();
         btnPlay.setText("Pausar");
     }
+    private void registrarHistorico(Faixa f) {
+
+    Integer idUsuarioObj = Dados.SessaoUsuario.getIdUsuario();
+    if (idUsuarioObj == null) return;
+
+    final int idUsuario = idUsuarioObj;
+
+    new SwingWorker<Void, Void>() {
+
+        @Override
+        protected Void doInBackground() throws Exception {
+            try (Connection c = Conexao.abrir()) {
+                Dados.HistoricoDAO.registrarMusica(c, idUsuario, f.id);
+            }
+            return null;
+        }
+
+        @Override
+        protected void done() {
+            try {
+                get();
+            } catch (Exception ex) {
+                ex.printStackTrace();   // o histórico nunca deve atrapalhar a música
+            }
+        }
+
+    }.execute();
+}
  
     // ---------------- botões ----------------
  
@@ -280,7 +398,7 @@ private void abrirMenuListas() {
                 tocando = true;
                 btnPlay.setText("Pausar");
             } else {
-                iniciarReproducao(fila.get(indice));
+               iniciarReproducao(faixaAtual);
             }
         } else {
             player.pausar();
@@ -292,28 +410,34 @@ private void abrirMenuListas() {
     }
  
     private void avancar() {
+    if (!filaUsuario.isEmpty()) {
+        tocarProximaDaFila();
+    } else {
         selecionar(indice + 1, true);
     }
- 
-    private void voltar() {
-        if (jSTempo.getValue() > 3 && faixaCarregada) {   // já passou de 3 s: reinicia a faixa
-            jSTempo.setValue(0);
-            player.pular(0);
-        } else {
-            selecionar(indice - 1, true);
-        }
+}
+
+private void voltar() {
+    if (jSTempo.getValue() > 3 && faixaCarregada) {   // já passou de 3 s: reinicia a faixa
+        jSTempo.setValue(0);
+        player.pular(0);
+    } else if (faixaDaFila) {
+        selecionar(indice, true);    // volta para a música do contexto que tocava antes da Fila
+    } else {
+        selecionar(indice - 1, true);
     }
- 
-    private void fimDaMusica() {
-        if (fila.size() > 1) {
-            avancar();
-        } else {                                           // só uma música: para no começo
-            player.parar();
-            pararVisual();
-            jSTempo.setValue(0);
-            vinil.setProgresso(0);
-        }
+}
+
+private void fimDaMusica() {
+    if (!filaUsuario.isEmpty() || fila.size() > 1) {
+        avancar();
+    } else {                                           // só uma música: para no começo
+        player.parar();
+        pararVisual();
+        jSTempo.setValue(0);
+        vinil.setProgresso(0);
     }
+}
  
     private void pararVisual() {
         tocando = false;
@@ -365,7 +489,7 @@ private void abrirMenuListas() {
                     if (img == null) return;
                     cacheCapas.put(url, img);
                     // só aplica se ainda for a capa da faixa atual
-                    if (indice >= 0 && url.equals(fila.get(indice).capaUrl)) {
+                    if (faixaAtual != null && url.equals(faixaAtual.capaUrl)) {
                         vinil.setCapa(img);
                     }
                 } catch (Exception ex) {
@@ -427,6 +551,62 @@ private void abrirMenuListas() {
     }
 }
     
+    public void adicionarNaFila(Faixa faixa) {
+    if (faixa == null) return;
+
+    filaUsuario.add(faixa);
+
+    // nada tocando (nem pausado): começa pela Fila
+    if (!tocando && !faixaCarregada) {
+        tocarProximaDaFila();      // já avisa a tela da Fila
+    } else {
+        notificarFilaMudou();
+    }
+}
+
+private void tocarProximaDaFila() {
+    if (filaUsuario.isEmpty()) return;
+
+    Faixa proxima = filaUsuario.remove(0);   // sai da Fila ao começar a tocar
+    faixaDaFila = true;
+    aplicarFaixa(proxima, true);
+    notificarFilaMudou();
+}
+
+/** Toca a música da posição informada; as que estavam na frente são descartadas. */
+public void tocarDaFila(int posicao) {
+    if (posicao < 0 || posicao >= filaUsuario.size()) return;
+
+    for (int i = 0; i < posicao; i++) {
+        filaUsuario.remove(0);
+    }
+    tocarProximaDaFila();
+}
+
+public void removerDaFila(int posicao) {
+    if (posicao < 0 || posicao >= filaUsuario.size()) return;
+
+    filaUsuario.remove(posicao);
+    notificarFilaMudou();
+}
+
+public List<Faixa> getFilaUsuario() {
+    return new ArrayList<>(filaUsuario);
+}
+
+private void notificarFilaMudou() {
+    if (acaoFilaMudou != null) {
+        acaoFilaMudou.run();
+    }
+}
+
+public void setAcaoFilaMudou(Runnable acao) {
+    this.acaoFilaMudou = acao;
+}
+
+public void setAcaoAbrirFila(Runnable acao) {
+    this.acaoAbrirFila = acao;
+}
     
     @SuppressWarnings("unchecked")
     // <editor-fold defaultstate="collapsed" desc="Generated Code">//GEN-BEGIN:initComponents

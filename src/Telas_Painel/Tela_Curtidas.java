@@ -4,19 +4,134 @@
  */
 package Telas_Painel;
 
-/**
- *
- * @author aluno
- */
+import Dados.Conexao;
+import Dados.Faixa;
+import Dados.FaixaDAO;
+import Dados.SessaoUsuario;
+import Telas_Player.Tela_Play;
+import java.awt.Component;
+import java.awt.Dimension;
+import java.sql.Connection;
+import java.util.List;
+import javax.swing.Box;
+import javax.swing.BoxLayout;
+import javax.swing.JLabel;
+import javax.swing.JOptionPane;
+import javax.swing.SwingWorker;
+
 public class Tela_Curtidas extends javax.swing.JPanel {
 
-    /**
-     * Creates new form Tela_Musicas
-     */
-    public Tela_Curtidas() {
+    private final Tela_Play player;
+    private Runnable acaoVoltar;
+    private int versao = 0;
+
+    public Tela_Curtidas(Tela_Play player) {
         initComponents();
+
+        this.player = player;
+
+        jPanel1.setLayout(new BoxLayout(jPanel1, BoxLayout.Y_AXIS));
+        jPanel1.setBackground(jScrollPane1.getBackground());
+
+        jBVoltar.addActionListener(e -> {
+            if (acaoVoltar != null) acaoVoltar.run();
+        });
     }
 
+    public void setAcaoVoltar(Runnable acao) {
+        this.acaoVoltar = acao;
+    }
+
+    public void carregarCurtidas() {
+
+        Integer idUsuarioObj = SessaoUsuario.getIdUsuario();
+        if (idUsuarioObj == null) return;
+
+        final int idUsuario = idUsuarioObj;
+        final int versaoAtual = ++versao;
+
+        new SwingWorker<List<Faixa>, Void>() {
+
+            @Override
+            protected List<Faixa> doInBackground() throws Exception {
+                try (Connection c = Conexao.abrir()) {
+                    return FaixaDAO.listarCurtidas(c, idUsuario);
+                }
+            }
+
+            @Override
+            protected void done() {
+                if (versaoAtual != versao) return;
+
+                try {
+                    List<Faixa> musicas = get();
+
+                    jPanel1.removeAll();
+
+                    if (musicas.isEmpty()) {
+                        JLabel vazio = new JLabel(
+                            "Você ainda não curtiu nenhuma música. Use o botão \"Curtir\" no player.");
+                        vazio.setAlignmentX(Component.LEFT_ALIGNMENT);
+                        jPanel1.add(vazio);
+                    } else {
+                        for (Faixa faixa : musicas) {
+
+                            Tela_ResultadoPesqLista item =
+                                new Tela_ResultadoPesqLista(
+                                    faixa, musicas, player,
+                                    () -> descurtir(faixa));
+
+                            item.setAlignmentX(Component.LEFT_ALIGNMENT);
+                            item.setMaximumSize(
+                                new Dimension(Integer.MAX_VALUE, 100));
+
+                            jPanel1.add(item);
+                            jPanel1.add(Box.createVerticalStrut(8));
+                        }
+                    }
+
+                    jPanel1.revalidate();
+                    jPanel1.repaint();
+
+                } catch (Exception ex) {
+                    JOptionPane.showMessageDialog(Tela_Curtidas.this,
+                        "Erro ao carregar as curtidas: " + ex.getMessage());
+                }
+            }
+
+        }.execute();
+    }
+
+    private void descurtir(Faixa faixa) {
+
+        Integer idUsuarioObj = SessaoUsuario.getIdUsuario();
+        if (idUsuarioObj == null) return;
+
+        final int idUsuario = idUsuarioObj;
+
+        new SwingWorker<Void, Void>() {
+
+            @Override
+            protected Void doInBackground() throws Exception {
+                try (Connection c = Conexao.abrir()) {
+                    FaixaDAO.descurtir(c, idUsuario, faixa.id);
+                }
+                return null;
+            }
+
+            @Override
+            protected void done() {
+                try {
+                    get();
+                    carregarCurtidas();      // atualiza a lista
+                } catch (Exception ex) {
+                    JOptionPane.showMessageDialog(Tela_Curtidas.this,
+                        "Erro ao remover a curtida: " + ex.getMessage());
+                }
+            }
+
+        }.execute();
+    }
     /**
      * This method is called from within the constructor to initialize the form.
      * WARNING: Do NOT modify this code. The content of this method is always
@@ -26,19 +141,65 @@ public class Tela_Curtidas extends javax.swing.JPanel {
     // <editor-fold defaultstate="collapsed" desc="Generated Code">//GEN-BEGIN:initComponents
     private void initComponents() {
 
+        jLabel2 = new javax.swing.JLabel();
+        jBVoltar = new javax.swing.JButton();
+        jScrollPane1 = new javax.swing.JScrollPane();
+        jPanel1 = new javax.swing.JPanel();
+
+        jLabel2.setFont(new java.awt.Font("Adwaita Sans", 1, 18)); // NOI18N
+        jLabel2.setHorizontalAlignment(javax.swing.SwingConstants.CENTER);
+        jLabel2.setText("Músicas Curtidas");
+        jLabel2.setBorder(javax.swing.BorderFactory.createBevelBorder(javax.swing.border.BevelBorder.RAISED));
+
+        jBVoltar.setText("Voltar");
+
+        javax.swing.GroupLayout jPanel1Layout = new javax.swing.GroupLayout(jPanel1);
+        jPanel1.setLayout(jPanel1Layout);
+        jPanel1Layout.setHorizontalGroup(
+            jPanel1Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+            .addGap(0, 810, Short.MAX_VALUE)
+        );
+        jPanel1Layout.setVerticalGroup(
+            jPanel1Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+            .addGap(0, 582, Short.MAX_VALUE)
+        );
+
+        jScrollPane1.setViewportView(jPanel1);
+
         javax.swing.GroupLayout layout = new javax.swing.GroupLayout(this);
         this.setLayout(layout);
         layout.setHorizontalGroup(
             layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-            .addGap(0, 400, Short.MAX_VALUE)
+            .addGroup(layout.createSequentialGroup()
+                .addContainerGap()
+                .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+                    .addComponent(jScrollPane1)
+                    .addGroup(layout.createSequentialGroup()
+                        .addGap(6, 6, 6)
+                        .addComponent(jBVoltar)
+                        .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
+                        .addComponent(jLabel2, javax.swing.GroupLayout.PREFERRED_SIZE, 639, javax.swing.GroupLayout.PREFERRED_SIZE)
+                        .addGap(0, 0, Short.MAX_VALUE)))
+                .addContainerGap())
         );
         layout.setVerticalGroup(
             layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-            .addGap(0, 300, Short.MAX_VALUE)
+            .addGroup(layout.createSequentialGroup()
+                .addContainerGap()
+                .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
+                    .addComponent(jLabel2, javax.swing.GroupLayout.PREFERRED_SIZE, 54, javax.swing.GroupLayout.PREFERRED_SIZE)
+                    .addComponent(jBVoltar))
+                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
+                .addComponent(jScrollPane1)
+                .addContainerGap())
         );
     }// </editor-fold>//GEN-END:initComponents
 
 
     // Variables declaration - do not modify//GEN-BEGIN:variables
+    private javax.swing.JButton jBVoltar;
+    private javax.swing.JLabel jLabel2;
+    private javax.swing.JPanel jPanel1;
+    private javax.swing.JScrollPane jScrollPane1;
     // End of variables declaration//GEN-END:variables
 }
