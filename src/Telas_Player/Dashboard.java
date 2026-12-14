@@ -205,6 +205,9 @@ public class Dashboard extends javax.swing.JFrame {
     jPCentral.add(telaCurtidas, "curtidas");
     jPCentral.add(new Tela_IconListaRepro(), "playlists");
     jPCentral.add(new Tela_Conta(), "conta");
+    if (SessaoUsuario.isAdmin()) {
+    jPCentral.add(new Tela_ADM(), "adm");
+    }
     telaBiblioteca = new Tela_Biblioteca();
     telaBiblioteca.setAcoesPlaylist(
     id -> abrirEdicaoPlaylist(id),
@@ -496,7 +499,8 @@ private void AbrirCriaLista(){
     }//GEN-LAST:event_jBPesqActionPerformed
 
     private void jBADMActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jBADMActionPerformed
-        // TODO add your handling code here:
+        if (!SessaoUsuario.isAdmin()) return;
+            abrirTela("adm");
     }//GEN-LAST:event_jBADMActionPerformed
 
     private void jBContaActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jBContaActionPerformed

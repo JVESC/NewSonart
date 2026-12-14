@@ -125,7 +125,7 @@ public class DriveToken {
 
         String claims = b64(
                 "{\"iss\":\"" + email + "\","
-                + "\"scope\":\"https://www.googleapis.com/auth/drive.readonly\","
+                + "\"scope\":\"https://www.googleapis.com/auth/drive\","
                 + "\"aud\":\"" + uri + "\","
                 + "\"iat\":" + agora + ","
                 + "\"exp\":" + (agora + 3600) + "}"

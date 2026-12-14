@@ -13,6 +13,10 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;
+import com.google.gson.JsonArray;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.UUID;
 
 /**
  * Varre uma pasta do Google Drive (e as subpastas) e devolve os arquivos de áudio.
@@ -108,4 +112,103 @@ public class DriveBiblioteca {
     private static String enc(String s) {
         return URLEncoder.encode(s, StandardCharsets.UTF_8);
     }
+    
+    
+/**
+ * Envia um arquivo MP3 local para uma pasta do Google Drive.
+ *
+ * @param arquivo caminho do MP3 no computador
+ * @param pastaId ID da pasta de destino no Drive
+ * @return ID do arquivo criado no Google Drive
+ */
+public static String enviarMp3(Path arquivo, String pastaId)
+        throws Exception {
+
+    if (!Files.isRegularFile(arquivo)) {
+        throw new Exception("Arquivo não encontrado: " + arquivo);
+    }
+
+    String nome = arquivo.getFileName().toString();
+
+    if (!nome.toLowerCase(Locale.ROOT).endsWith(".mp3")) {
+        throw new Exception("Selecione somente arquivos MP3.");
+    }
+
+    if (pastaId == null || pastaId.isBlank()) {
+        throw new Exception("Pasta do Google Drive não informada.");
+    }
+
+    // Metadados do arquivo
+    JsonObject metadata = new JsonObject();
+    metadata.addProperty("name", nome);
+
+    JsonArray pais = new JsonArray();
+    pais.add(pastaId);
+    metadata.add("parents", pais);
+
+    // Identificador único para o multipart
+    String boundary = "SonartBoundary" + UUID.randomUUID();
+
+    HttpRequest.BodyPublisher corpo =
+        HttpRequest.BodyPublishers.concat(
+
+            HttpRequest.BodyPublishers.ofString(
+                "--" + boundary + "\r\n"
+                + "Content-Type: application/json; charset=UTF-8\r\n\r\n"
+                + metadata.toString() + "\r\n"
+            ),
+
+            HttpRequest.BodyPublishers.ofString(
+                "--" + boundary + "\r\n"
+                + "Content-Type: audio/mpeg\r\n\r\n"
+            ),
+
+            HttpRequest.BodyPublishers.ofFile(arquivo),
+
+            HttpRequest.BodyPublishers.ofString(
+                "\r\n--" + boundary + "--\r\n"
+            )
+        );
+
+    String url =
+        "https://www.googleapis.com/upload/drive/v3/files"
+        + "?uploadType=multipart"
+        + "&supportsAllDrives=true"
+        + "&fields=id,name,mimeType";
+
+    HttpRequest requisicao = HttpRequest.newBuilder()
+        .uri(URI.create(url))
+        .header(
+            "Authorization",
+            "Bearer " + DriveToken.token()
+        )
+        .header(
+            "Content-Type",
+            "multipart/related; boundary=" + boundary
+        )
+        .POST(corpo)
+        .build();
+
+    HttpResponse<String> resposta = HTTP.send(
+        requisicao,
+        HttpResponse.BodyHandlers.ofString()
+    );
+
+    if (resposta.statusCode() != 200
+            && resposta.statusCode() != 201) {
+
+        throw new Exception(
+            "Erro ao enviar para o Google Drive: "
+            + resposta.statusCode()
+            + " - "
+            + resposta.body()
+        );
+    }
+
+    JsonObject resultado =
+        JsonParser.parseString(resposta.body()).getAsJsonObject();
+
+    return resultado.get("id").getAsString();
+}
+
 }

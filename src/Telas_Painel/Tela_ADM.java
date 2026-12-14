@@ -4,17 +4,30 @@
  */
 package Telas_Painel;
 
-/**
- *
- * @author aluno
- */
+import java.awt.CardLayout;
+
 public class Tela_ADM extends javax.swing.JPanel {
 
-    /**
-     * Creates new form Tela_ADM
-     */
+    private final CardLayout layoutConteudo = new CardLayout();
+    private final Tela_ADMUsuarios telaUsuarios = new Tela_ADMUsuarios();
+    private final Tela_ADMMusicas telaMusicas = new Tela_ADMMusicas();
+
     public Tela_ADM() {
         initComponents();
+
+        // o jPanel2 vira a área de conteúdo, trocando entre Usuários e Músicas
+        jPanel2.setLayout(layoutConteudo);
+        jPanel2.add(telaUsuarios, "usuarios");
+        jPanel2.add(telaMusicas, "musicas");
+
+        jBUsuarios.addActionListener(e -> mostrar("usuarios"));
+        jBMusics.addActionListener(e -> mostrar("musicas"));
+
+        mostrar("usuarios");   // abre em Usuários
+    }
+
+    private void mostrar(String nome) {
+        layoutConteudo.show(jPanel2, nome);
     }
 
     /**

@@ -1,5 +1,6 @@
 package Dados;
 
+import Dados.ImportadorDrive.Previa;
 import Drives.DriveBiblioteca;
 import Drives.DriveBiblioteca.ArquivoDrive;
 import java.sql.Connection;
@@ -29,6 +30,14 @@ public class ImportadorDrive {
         public final List<String> pendentes = new ArrayList<>();       // precisam de cadastro manual
         public final List<String> naoSuportados = new ArrayList<>();   // formato que o player não toca
         public final List<String> erros = new ArrayList<>();           // falha ao gravar
+        
+    }
+    
+    public static class Previa {
+        public int jaExistiam = 0;
+        public final List<String> novas = new ArrayList<>();           // serão importadas
+        public final List<String> foraDoPadrao = new ArrayList<>();    // nome fora do padrão: ficam pendentes
+        public final List<String> naoSuportados = new ArrayList<>();   // formato que o player não toca
     }
     
     // true  = "Título - Artista.mp3"
@@ -119,6 +128,38 @@ public class ImportadorDrive {
                 + " em formato não suportado, " + r.erros.size() + " erro(s).");
         return r;
     }
+    /** Só olha a pasta e compara com o banco. Não consulta a Deezer e não grava nada. */
+    public static Previa prever(Connection c, String pastaId) throws Exception {
+        Previa p = new Previa();
+
+    DriveBiblioteca.Varredura v = DriveBiblioteca.varrer(pastaId);
+
+    for (ArquivoDrive a : v.naoSuportados) {
+        p.naoSuportados.add(a.caminho + a.nome);
+    }
+
+    Set<String> existentes = carregarExistentes(c);
+
+    for (ArquivoDrive a : v.suportados) {
+
+        if (existentes.contains(a.id)) {
+            p.jaExistiam++;
+            continue;
+        }
+
+        String[] par = interpretarNome(a.nome);   // {artista, título}
+
+        if (par[0].isEmpty()) {
+            p.foraDoPadrao.add(a.caminho + a.nome);
+        } else {
+            p.novas.add(par[0] + " - " + par[1] + "   (" + a.caminho + a.nome + ")");
+        }
+    }
+
+    return p;
+}
+    
+    
 
     // ---------------------------------------------------------------
 
