@@ -203,9 +203,7 @@ public class Dashboard extends javax.swing.JFrame {
     telaCurtidas = new Tela_Curtidas(player);
     telaCurtidas.setAcaoVoltar(() -> abrirTela(telaAnteriorCurtidas));
     jPCentral.add(telaCurtidas, "curtidas");
-    jPCentral.add(new Tela_Artistas(), "artistas");
     jPCentral.add(new Tela_IconListaRepro(), "playlists");
-    jPCentral.add(new Tela_Favoritas(), "favoritas");
     jPCentral.add(new Tela_Conta(), "conta");
     telaBiblioteca = new Tela_Biblioteca();
     telaBiblioteca.setAcoesPlaylist(
@@ -429,25 +427,25 @@ private void AbrirCriaLista(){
         );
         jPCentralLayout.setVerticalGroup(
             jPCentralLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-            .addGap(0, 660, Short.MAX_VALUE)
+            .addGap(0, 655, Short.MAX_VALUE)
         );
 
         jBInicio.setText("Inicio");
-        jBInicio.setCursor(new java.awt.Cursor(java.awt.Cursor.HAND_CURSOR));
+        jBInicio.setCursor(new java.awt.Cursor(java.awt.Cursor.DEFAULT_CURSOR));
 
         jBBibli.setText("biblioteca");
-        jBBibli.setCursor(new java.awt.Cursor(java.awt.Cursor.HAND_CURSOR));
+        jBBibli.setCursor(new java.awt.Cursor(java.awt.Cursor.DEFAULT_CURSOR));
 
         jBPesq.setText("Pesquisa");
-        jBPesq.setCursor(new java.awt.Cursor(java.awt.Cursor.HAND_CURSOR));
+        jBPesq.setCursor(new java.awt.Cursor(java.awt.Cursor.DEFAULT_CURSOR));
         jBPesq.addActionListener(this::jBPesqActionPerformed);
 
         jBConta.setText("Conta");
-        jBConta.setCursor(new java.awt.Cursor(java.awt.Cursor.HAND_CURSOR));
+        jBConta.setCursor(new java.awt.Cursor(java.awt.Cursor.DEFAULT_CURSOR));
         jBConta.addActionListener(this::jBContaActionPerformed);
 
         jBADM.setText("ADM");
-        jBADM.setCursor(new java.awt.Cursor(java.awt.Cursor.HAND_CURSOR));
+        jBADM.setCursor(new java.awt.Cursor(java.awt.Cursor.DEFAULT_CURSOR));
         jBADM.addActionListener(this::jBADMActionPerformed);
 
         javax.swing.GroupLayout layout = new javax.swing.GroupLayout(getContentPane());
@@ -485,7 +483,8 @@ private void AbrirCriaLista(){
                         .addComponent(jBPesq)
                         .addComponent(jBBibli)))
                 .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
-                .addComponent(jPCentral, javax.swing.GroupLayout.DEFAULT_SIZE, 660, Short.MAX_VALUE))
+                .addComponent(jPCentral, javax.swing.GroupLayout.DEFAULT_SIZE, 655, Short.MAX_VALUE)
+                .addContainerGap())
         );
 
         pack();

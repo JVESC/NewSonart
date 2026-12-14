@@ -145,10 +145,10 @@ private java.util.List<Faixa> resultados;
         jLDuracao.setText("Duração");
 
         JBTocar.setText("Tocar");
-        JBTocar.setCursor(new java.awt.Cursor(java.awt.Cursor.HAND_CURSOR));
+        JBTocar.setCursor(new java.awt.Cursor(java.awt.Cursor.DEFAULT_CURSOR));
 
         jBFila.setText("Fila");
-        jBFila.setCursor(new java.awt.Cursor(java.awt.Cursor.HAND_CURSOR));
+        jBFila.setCursor(new java.awt.Cursor(java.awt.Cursor.DEFAULT_CURSOR));
 
         javax.swing.GroupLayout layout = new javax.swing.GroupLayout(this);
         this.setLayout(layout);
