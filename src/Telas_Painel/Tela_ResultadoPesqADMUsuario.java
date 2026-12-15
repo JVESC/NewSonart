@@ -3,110 +3,72 @@
  * Click nbfs://nbhost/SystemFileSystem/Templates/GUIForms/JPanel.java to edit this template
  */
 package Telas_Painel;
-import Dados.Faixa;
-import Telas_Player.Tela_Play;
+
+import Dados.SessaoUsuario;
+import Dados.Usuario;
 import java.awt.Image;
-import java.net.URI;
-import javax.imageio.ImageIO;
+import java.io.File;
+import java.util.function.Consumer;
 import javax.swing.ImageIcon;
-import javax.swing.SwingWorker;
-import java.awt.image.BufferedImage;
-/**
- *
- * @author aluno
- */
+
+/** Linha de um usuário na lista da tela de administração. */
 public class Tela_ResultadoPesqADMUsuario extends javax.swing.JPanel {
-private Faixa faixa;
-private Tela_Play player;
-private java.util.List<Faixa> resultados;
-    /**
-     * Creates new form Tela_ResultadoPesq
-     */
+
+    private final Usuario usuario;
+
     public Tela_ResultadoPesqADMUsuario(
-        Faixa faixa,
-        java.util.List<Faixa> resultados,
-        Tela_Play player) {
+            Usuario usuario,
+            Consumer<Usuario> aoEditar,
+            Consumer<Usuario> aoExcluir) {
 
-    initComponents();
+        initComponents();
+        this.usuario = usuario;
 
-    this.faixa = faixa;
-    this.resultados = resultados;
-    this.player = player;
+        jLTitulo.setText(
+            "<html><b>" + escapar(usuario.nome) + "</b>"
+          + (usuario.admin ? " <font color='#c07800'>[ADM]</font>" : "")
+          + "<br><span style='font-size:11px;font-weight:normal'>"
+          + escapar(usuario.email) + "</span></html>");
 
-    preencherDados();
-}
-    
-    private void preencherDados() {
+        jBFila.setText("Editar");
+        jBFila1.setText("Excluir");
 
-    jLTitulo.setText(faixa.titulo);
-   
-    
-    int minutos = faixa.duracaoSeg / 60;
-    int segundos = faixa.duracaoSeg % 60;
+        jBFila.addActionListener(e -> aoEditar.accept(usuario));
+        jBFila1.addActionListener(e -> aoExcluir.accept(usuario));
 
-    
-    
-    jBFila.addActionListener(e -> {
-    if (player != null) {
-        player.adicionarNaFila(faixa);
-
-        // feedback rápido no próprio botão
-        jBFila.setText("Ok!");
-        javax.swing.Timer t = new javax.swing.Timer(1200, ev -> jBFila.setText("Fila"));
-        t.setRepeats(false);
-        t.start();
-    }
-});
-    
-    carregarCapa();
-}
-    
-    private void carregarCapa() {
-
-    if (faixa.capaUrl == null || faixa.capaUrl.isBlank()) {
-        jLCapa.setText("♪");
-        return;
-    }
-
-    new SwingWorker<ImageIcon, Void>() {
-
-        @Override
-        protected ImageIcon doInBackground() throws Exception {
-
-            BufferedImage imagem = ImageIO.read(
-                URI.create(faixa.capaUrl).toURL()
-            );
-
-            if (imagem == null) {
-                return null;
-            }
-
-            Image reduzida = imagem.getScaledInstance(
-                90, 90, Image.SCALE_SMOOTH
-            );
-
-            return new ImageIcon(reduzida);
+        // o administrador não pode excluir a si mesmo
+        Integer logado = SessaoUsuario.getIdUsuario();
+        if (logado != null && logado == usuario.id) {
+            jBFila1.setEnabled(false);
+            jBFila1.setToolTipText("Você não pode excluir a própria conta.");
         }
 
-        @Override
-        protected void done() {
-            try {
-                ImageIcon icone = get();
+        carregarFoto();
+    }
 
-                if (icone != null) {
-                    jLCapa.setIcon(icone);
-                    jLCapa.setText("");
-                } else {
-                    jLCapa.setText("♪");
-                }
+    private static String escapar(String t) {
+        if (t == null) return "";
+        return t.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;");
+    }
 
-            } catch (Exception e) {
-                jLCapa.setText("♪");
-            }
-        }
+    /** A foto é um arquivo local (usuario.foto_perfil); sem ela, mostra uma inicial. */
+    private void carregarFoto() {
+        jLCapa.setText(usuario.nome == null || usuario.nome.isEmpty()
+                ? "?" : usuario.nome.substring(0, 1).toUpperCase());
 
-    }.execute();
-}
+        String caminho = usuario.fotoPerfil;
+        if (caminho == null || caminho.isBlank()) return;
+
+        File arquivo = new File(caminho);
+        if (!arquivo.exists()) return;
+
+        ImageIcon original = new ImageIcon(caminho);
+        if (original.getIconWidth() <= 0) return;
+
+        jLCapa.setIcon(new ImageIcon(
+            original.getImage().getScaledInstance(80, 80, Image.SCALE_SMOOTH)));
+        jLCapa.setText("");
+    }
 
     /**
      * This method is called from within the constructor to initialize the form.

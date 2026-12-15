@@ -405,7 +405,7 @@ private void aplicarFaixa(Faixa f, boolean iniciar) {
             vinil.pausar();
             timerUI.stop();
             tocando = false;
-            btnPlay.setText("Play");
+            btnPlay.setText("Tocar");
         }
     }
  
@@ -444,7 +444,7 @@ private void fimDaMusica() {
         faixaCarregada = false;
         vinil.pausar();
         timerUI.stop();
-        btnPlay.setText("Play");
+        btnPlay.setText("Tocar");
     }
  
     // ---------------- tempo ----------------

@@ -10,22 +10,42 @@ import java.awt.Font;
 import java.sql.Connection;
 import java.util.List;
 import javax.swing.SwingWorker;
+import Drives.DriveBiblioteca;
+import java.io.File;
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.Locale;
+import java.util.Set;
+
 
 public class Tela_ADMAddMusica extends javax.swing.JDialog {
 
     private final String pastaId;
+    private final List<File> arquivos;   // != null: modo "enviar os MP3 escolhidos e cadastrar"
     private boolean concluida = false;
 
     // construtor original (usado pelo main gerado pelo NetBeans)
     public Tela_ADMAddMusica(java.awt.Frame parent, boolean modal) {
-        this(parent, modal, null);
+        this(parent, modal, (String) null);
     }
 
+    /** Modo prévia: lê uma pasta do Drive e cadastra o que ainda não está no banco. */
     public Tela_ADMAddMusica(java.awt.Frame parent, boolean modal, String pastaId) {
+        this(parent, modal, pastaId, null);
+    }
+
+    /** Modo envio: manda os MP3 escolhidos para a pasta fixa do Drive e cadastra no banco. */
+    public Tela_ADMAddMusica(java.awt.Frame parent, boolean modal, List<File> arquivos) {
+        this(parent, modal, DriveBiblioteca.PASTA_MUSICAS_ID, arquivos);
+    }
+
+    private Tela_ADMAddMusica(java.awt.Frame parent, boolean modal,
+                              String pastaId, List<File> arquivos) {
         super(parent, modal);
         initComponents();
 
         this.pastaId = pastaId;
+        this.arquivos = arquivos;
 
         setTitle("Adicionar músicas");
         jTextArea1.setEditable(false);
@@ -35,18 +55,130 @@ public class Tela_ADMAddMusica extends javax.swing.JDialog {
 
         setLocationRelativeTo(parent);
 
-        if (pastaId != null) {
+        if (arquivos != null) {
+            enviarECadastrar();
+        } else if (pastaId != null) {
             carregarPrevia();
         } else {
             adicionar("Nenhuma pasta do Drive informada.");
         }
     }
-
+    
     private void adicionar(String linha) {
         jTextArea1.append(linha + "\n");
         jTextArea1.setCaretPosition(jTextArea1.getDocument().getLength());
     }
+    
+    
+    
+    
+        // ---------------------- enviar os MP3 e cadastrar ----------------------
 
+    private void enviarECadastrar() {
+
+        jBConfirmar.setText("Aguarde...");
+        setDefaultCloseOperation(DO_NOTHING_ON_CLOSE);   // não fechar no meio do envio
+
+        new SwingWorker<ImportadorDrive.Resultado, String>() {
+
+            private final List<String> falhasEnvio = new ArrayList<>();
+            private final List<String> jaNoDrive = new ArrayList<>();
+
+            @Override
+            protected ImportadorDrive.Resultado doInBackground() throws Exception {
+
+                publish("Verificando a pasta do Drive...");
+
+                // nomes que já existem na pasta, para não enviar o mesmo arquivo duas vezes
+                Set<String> nomesNoDrive = new HashSet<>();
+                DriveBiblioteca.Varredura v = DriveBiblioteca.varrer(pastaId);
+                v.suportados.forEach(a -> nomesNoDrive.add(a.nome.toLowerCase(Locale.ROOT)));
+                v.naoSuportados.forEach(a -> nomesNoDrive.add(a.nome.toLowerCase(Locale.ROOT)));
+
+                List<DriveBiblioteca.ArquivoDrive> enviados = new ArrayList<>();
+                int n = 0;
+
+                for (File f : arquivos) {
+                    n++;
+                    String prefixo = "[" + n + "/" + arquivos.size() + "] ";
+
+                    if (nomesNoDrive.contains(f.getName().toLowerCase(Locale.ROOT))) {
+                        jaNoDrive.add(f.getName());
+                        publish(prefixo + "já existe no Drive, não enviado: " + f.getName());
+                        continue;
+                    }
+
+                    try {
+                        publish(prefixo + "enviando " + f.getName() + "...");
+                        String id = DriveBiblioteca.enviarMp3(f.toPath(), pastaId);
+
+                        DriveBiblioteca.ArquivoDrive a = new DriveBiblioteca.ArquivoDrive();
+                        a.id = id;
+                        a.nome = f.getName();
+                        a.caminho = "";
+                        enviados.add(a);
+
+                    } catch (Exception ex) {
+                        falhasEnvio.add(f.getName() + " -> " + ex.getMessage());
+                        publish(prefixo + "ERRO no envio: " + f.getName());
+                    }
+                }
+
+                publish("");
+                publish(enviados.size() + " arquivo(s) enviado(s). Cadastrando no banco...");
+
+                try (Connection c = Conexao.abrir()) {
+                    return ImportadorDrive.importarArquivos(c, enviados, msg -> publish(msg));
+                }
+            }
+
+            @Override
+            protected void process(List<String> linhas) {
+                for (String l : linhas) {
+                    adicionar(l);
+                }
+            }
+
+            @Override
+            protected void done() {
+                try {
+                    ImportadorDrive.Resultado r = get();
+
+                    if (!jaNoDrive.isEmpty()) {
+                        adicionar("");
+                        adicionar("=== JÁ EXISTIAM NO DRIVE (não enviados) ===");
+                        jaNoDrive.forEach(s -> adicionar(s));
+                    }
+                    if (!falhasEnvio.isEmpty()) {
+                        adicionar("");
+                        adicionar("=== FALHAS NO ENVIO ===");
+                        falhasEnvio.forEach(s -> adicionar(s));
+                    }
+                    if (!r.pendentes.isEmpty()) {
+                        adicionar("");
+                        adicionar("=== PENDENTES (estão no Drive, mas precisam de cadastro manual) ===");
+                        r.pendentes.forEach(s -> adicionar(s));
+                    }
+                    if (!r.erros.isEmpty()) {
+                        adicionar("");
+                        adicionar("=== ERROS ===");
+                        r.erros.forEach(s -> adicionar(s));
+                    }
+
+                } catch (Exception ex) {
+                    Throwable causa = ex.getCause() != null ? ex.getCause() : ex;
+                    adicionar("");
+                    adicionar("ERRO: " + causa.getMessage());
+                } finally {
+                    concluida = true;
+                    jBConfirmar.setText("Fechar");
+                    jBConfirmar.setEnabled(true);
+                    setDefaultCloseOperation(DISPOSE_ON_CLOSE);
+                }
+            }
+        }.execute();
+    }
+    
     // ---------------------- prévia (não grava nada) ----------------------
 
     private void carregarPrevia() {

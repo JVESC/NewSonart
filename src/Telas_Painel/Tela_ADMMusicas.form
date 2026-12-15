@@ -27,6 +27,8 @@
                   </Group>
                   <Group type="102" alignment="0" attributes="0">
                       <Component id="jBAdicionar" min="-2" pref="140" max="-2" attributes="0"/>
+                      <EmptySpace type="unrelated" max="-2" attributes="0"/>
+                      <Component id="jBAtualizar" min="-2" pref="121" max="-2" attributes="0"/>
                       <EmptySpace min="0" pref="0" max="32767" attributes="0"/>
                   </Group>
               </Group>
@@ -43,7 +45,10 @@
                   <Component id="jBPesquisa" alignment="3" min="-2" max="-2" attributes="0"/>
               </Group>
               <EmptySpace pref="7" max="32767" attributes="0"/>
-              <Component id="jBAdicionar" min="-2" max="-2" attributes="0"/>
+              <Group type="103" groupAlignment="3" attributes="0">
+                  <Component id="jBAdicionar" alignment="3" min="-2" max="-2" attributes="0"/>
+                  <Component id="jBAtualizar" alignment="3" min="-2" max="-2" attributes="0"/>
+              </Group>
               <EmptySpace max="-2" attributes="0"/>
               <Component id="jScrollPane1" min="-2" pref="563" max="-2" attributes="0"/>
               <EmptySpace max="-2" attributes="0"/>
@@ -83,6 +88,11 @@
     <Component class="javax.swing.JButton" name="jBAdicionar">
       <Properties>
         <Property name="text" type="java.lang.String" value="Adicionar"/>
+      </Properties>
+    </Component>
+    <Component class="javax.swing.JButton" name="jBAtualizar">
+      <Properties>
+        <Property name="text" type="java.lang.String" value="Atualizar"/>
       </Properties>
     </Component>
   </SubComponents>

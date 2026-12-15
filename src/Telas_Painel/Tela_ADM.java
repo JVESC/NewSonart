@@ -5,6 +5,7 @@
 package Telas_Painel;
 
 import java.awt.CardLayout;
+import java.awt.Font;
 
 public class Tela_ADM extends javax.swing.JPanel {
 
@@ -15,7 +16,7 @@ public class Tela_ADM extends javax.swing.JPanel {
     public Tela_ADM() {
         initComponents();
 
-        // o jPanel2 vira a área de conteúdo, trocando entre Usuários e Músicas
+        // o jPanel2 é a área de conteúdo, trocando entre Usuários e Músicas
         jPanel2.setLayout(layoutConteudo);
         jPanel2.add(telaUsuarios, "usuarios");
         jPanel2.add(telaMusicas, "musicas");
@@ -28,8 +29,13 @@ public class Tela_ADM extends javax.swing.JPanel {
 
     private void mostrar(String nome) {
         layoutConteudo.show(jPanel2, nome);
-    }
 
+        // destaca o botão da seção aberta
+        boolean usuarios = "usuarios".equals(nome);
+        Font base = jBUsuarios.getFont().deriveFont(Font.PLAIN);
+        jBUsuarios.setFont(usuarios ? base.deriveFont(Font.BOLD) : base);
+        jBMusics.setFont(usuarios ? base : base.deriveFont(Font.BOLD));
+    }
     /**
      * This method is called from within the constructor to initialize the form.
      * WARNING: Do NOT modify this code. The content of this method is always
@@ -61,8 +67,8 @@ public class Tela_ADM extends javax.swing.JPanel {
             .addGroup(jPanel1Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
                 .addGroup(jPanel1Layout.createSequentialGroup()
                     .addContainerGap()
-                    .addComponent(jBMusics)
-                    .addContainerGap(javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)))
+                    .addComponent(jBMusics, javax.swing.GroupLayout.DEFAULT_SIZE, 87, Short.MAX_VALUE)
+                    .addContainerGap()))
         );
         jPanel1Layout.setVerticalGroup(
             jPanel1Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
@@ -74,7 +80,7 @@ public class Tela_ADM extends javax.swing.JPanel {
                 .addGroup(jPanel1Layout.createSequentialGroup()
                     .addGap(10, 10, 10)
                     .addComponent(jBMusics, javax.swing.GroupLayout.PREFERRED_SIZE, 300, javax.swing.GroupLayout.PREFERRED_SIZE)
-                    .addContainerGap(314, Short.MAX_VALUE)))
+                    .addContainerGap(334, Short.MAX_VALUE)))
         );
 
         javax.swing.GroupLayout jPanel2Layout = new javax.swing.GroupLayout(jPanel2);

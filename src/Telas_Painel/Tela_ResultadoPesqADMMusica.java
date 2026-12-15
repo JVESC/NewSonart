@@ -3,112 +3,85 @@
  * Click nbfs://nbhost/SystemFileSystem/Templates/GUIForms/JPanel.java to edit this template
  */
 package Telas_Painel;
+
 import Dados.Faixa;
-import Telas_Player.Tela_Play;
 import java.awt.Image;
+import java.awt.image.BufferedImage;
 import java.net.URI;
+import java.util.function.Consumer;
 import javax.imageio.ImageIO;
 import javax.swing.ImageIcon;
 import javax.swing.SwingWorker;
-import java.awt.image.BufferedImage;
-/**
- *
- * @author aluno
- */
+
+/** Linha de uma música na lista da tela de administração. */
 public class Tela_ResultadoPesqADMMusica extends javax.swing.JPanel {
-private Faixa faixa;
-private Tela_Play player;
-private java.util.List<Faixa> resultados;
-    /**
-     * Creates new form Tela_ResultadoPesq
-     */
-    public Tela_ResultadoPesqADMMusica(
-        Faixa faixa,
-        java.util.List<Faixa> resultados,
-        Tela_Play player) {
 
-    initComponents();
+    private final Faixa faixa;
 
-    this.faixa = faixa;
-    this.resultados = resultados;
-    this.player = player;
+    public Tela_ResultadoPesqADMMusica(Faixa faixa, Consumer<Faixa> aoExcluir) {
 
-    preencherDados();
-}
-    
-    private void preencherDados() {
+        initComponents();
+        this.faixa = faixa;
 
-    jLTitulo.setText(faixa.titulo);
-    jLArtista.setText(faixa.artista);
-    
-    int minutos = faixa.duracaoSeg / 60;
-    int segundos = faixa.duracaoSeg % 60;
+        jLTitulo.setText(faixa.titulo);
+        jLArtista.setText(faixa.artista);
+        jLDuracao.setText(String.format("Duração: %02d:%02d",
+                faixa.duracaoSeg / 60, faixa.duracaoSeg % 60));
 
-    jLDuracao.setText(
-        String.format("Duração: %02d:%02d", minutos, segundos)
-    );
-    
-    jBFila.addActionListener(e -> {
-    if (player != null) {
-        player.adicionarNaFila(faixa);
+        jBFila.setText("Excluir");
+        jBFila.addActionListener(e -> aoExcluir.accept(faixa));
 
-        // feedback rápido no próprio botão
-        jBFila.setText("Ok!");
-        javax.swing.Timer t = new javax.swing.Timer(1200, ev -> jBFila.setText("Fila"));
-        t.setRepeats(false);
-        t.start();
+        carregarCapa();
     }
-});
     
-    carregarCapa();
-}
-    
-    private void carregarCapa() {
+        private void carregarCapa() {
 
-    if (faixa.capaUrl == null || faixa.capaUrl.isBlank()) {
-        jLCapa.setText("♪");
-        return;
-    }
-
-    new SwingWorker<ImageIcon, Void>() {
-
-        @Override
-        protected ImageIcon doInBackground() throws Exception {
-
-            BufferedImage imagem = ImageIO.read(
-                URI.create(faixa.capaUrl).toURL()
-            );
-
-            if (imagem == null) {
-                return null;
-            }
-
-            Image reduzida = imagem.getScaledInstance(
-                90, 90, Image.SCALE_SMOOTH
-            );
-
-            return new ImageIcon(reduzida);
+        if (faixa.capaUrl == null || faixa.capaUrl.isBlank()) {
+            jLCapa.setText("♪");
+            return;
         }
 
-        @Override
-        protected void done() {
-            try {
-                ImageIcon icone = get();
+        new SwingWorker<ImageIcon, Void>() {
 
-                if (icone != null) {
-                    jLCapa.setIcon(icone);
-                    jLCapa.setText("");
-                } else {
-                    jLCapa.setText("♪");
+            @Override
+            protected ImageIcon doInBackground() throws Exception {
+
+                BufferedImage imagem = ImageIO.read(
+                    URI.create(faixa.capaUrl).toURL()
+                );
+
+                if (imagem == null) {
+                    return null;
                 }
 
-            } catch (Exception e) {
-                jLCapa.setText("♪");
-            }
-        }
+                Image reduzida = imagem.getScaledInstance(
+                    90, 90, Image.SCALE_SMOOTH
+                );
 
-    }.execute();
-}
+                return new ImageIcon(reduzida);
+            }
+
+            @Override
+            protected void done() {
+                try {
+                    ImageIcon icone = get();
+
+                    if (icone != null) {
+                        jLCapa.setIcon(icone);
+                        jLCapa.setText("");
+                    } else {
+                        jLCapa.setText("♪");
+                    }
+
+                } catch (Exception e) {
+                    jLCapa.setText("♪");
+                }
+            }
+
+        }.execute();
+    }
+
+    // ... aqui continua o seu carregarCapa() sem alteração ...
 
     /**
      * This method is called from within the constructor to initialize the form.

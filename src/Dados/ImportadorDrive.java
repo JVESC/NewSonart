@@ -62,10 +62,43 @@ public class ImportadorDrive {
             r.naoSuportados.add(a.caminho + a.nome);
         }
 
+        processar(c, v.suportados, r, log);
+
+        log.accept("");
+        log.accept("Concluído: " + r.importadas + " nova(s), " + r.jaExistiam + " já existia(m), "
+                + r.pendentes.size() + " pendente(s), " + r.naoSuportados.size()
+                + " em formato não suportado, " + r.erros.size() + " erro(s).");
+        return r;
+    }
+    
+    
+        /**
+     * Cadastra no banco só os arquivos informados (os que acabaram de ser enviados
+     * ao Drive), sem varrer a pasta inteira.
+     */
+    public static Resultado importarArquivos(Connection c, List<ArquivoDrive> arquivos,
+                                             Consumer<String> log) throws Exception {
+        Resultado r = new Resultado();
+        processar(c, arquivos, r, log);
+
+        log.accept("");
+        log.accept("Concluído: " + r.importadas + " nova(s), " + r.jaExistiam + " já existia(m), "
+                + r.pendentes.size() + " pendente(s), " + r.erros.size() + " erro(s).");
+        return r;
+    }
+
+    /** true se o nome do arquivo segue o padrão "Título - Artista.mp3". */
+    public static boolean nomeNoPadrao(String nomeArquivo) {
+        return !interpretarNome(nomeArquivo)[0].isEmpty();
+    }
+
+    private static void processar(Connection c, List<ArquivoDrive> arquivos,
+                                  Resultado r, Consumer<String> log) throws SQLException {
         Set<String> existentes = carregarExistentes(c);
+        int total = arquivos.size();
         int n = 0;
 
-        for (ArquivoDrive a : v.suportados) {
+        for (ArquivoDrive a : arquivos) {
             n++;
             String prefixo = "[" + n + "/" + total + "] ";
             String rotulo = a.caminho + a.nome;
@@ -121,13 +154,14 @@ public class ImportadorDrive {
                 log.accept(prefixo + "ERRO: " + a.nome + " (" + e.getMessage() + ")");
             }
         }
-
-        log.accept("");
-        log.accept("Concluído: " + r.importadas + " nova(s), " + r.jaExistiam + " já existia(m), "
-                + r.pendentes.size() + " pendente(s), " + r.naoSuportados.size()
-                + " em formato não suportado, " + r.erros.size() + " erro(s).");
-        return r;
     }
+    
+    
+    
+    
+    
+    
+    
     /** Só olha a pasta e compara com o banco. Não consulta a Deezer e não grava nada. */
     public static Previa prever(Connection c, String pastaId) throws Exception {
         Previa p = new Previa();

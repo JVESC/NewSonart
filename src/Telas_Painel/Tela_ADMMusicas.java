@@ -5,222 +5,189 @@
 package Telas_Painel;
 
 import Dados.SessaoUsuario;
-import java.util.prefs.Preferences;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
 import javax.swing.JOptionPane;
 import javax.swing.SwingUtilities;
-import Drives.DriveBiblioteca;
 import java.io.File;
 import java.util.ArrayList;
 import java.util.List;
 import javax.swing.JFileChooser;
 import javax.swing.filechooser.FileNameExtensionFilter;
 import javax.swing.SwingWorker;
+import Dados.Conexao;
+import Dados.Faixa;
+import Dados.FaixaDAO;
+import java.awt.Component;
+import java.awt.Dimension;
+import java.awt.event.HierarchyEvent;
+import java.sql.Connection;
+import javax.swing.Box;
+import javax.swing.BoxLayout;
+import javax.swing.BorderFactory;
+import javax.swing.JLabel;
+import Dados.ImportadorDrive;
 
 public class Tela_ADMMusicas extends javax.swing.JPanel {
 
-    public Tela_ADMMusicas() {
+        public Tela_ADMMusicas() {
         initComponents();
 
+        // lista de resultados: um item embaixo do outro dentro do scroll
+        jPanel1.setLayout(new BoxLayout(jPanel1, BoxLayout.Y_AXIS));
+        jPanel1.setBackground(jScrollPane1.getBackground());
+        jScrollPane1.getVerticalScrollBar().setUnitIncrement(16);
+
+        jTPesquisa.setToolTipText("Título, artista ou álbum (vazio lista todas)");
+
         jBAdicionar.addActionListener(e -> adicionarMusicas());
+        jBPesquisa.addActionListener(e -> carregar());
+        jTPesquisa.addActionListener(e -> carregar());
+
+        // recarrega sempre que a seção aparece (ex.: depois de importar músicas)
+        addHierarchyListener(e -> {
+            if ((e.getChangeFlags() & HierarchyEvent.SHOWING_CHANGED) != 0 && isShowing()) {
+                carregar();
+            }
+        });
     }
 
-    
-private void adicionarMusicas() {
+    private void carregar() {
+        if (!SessaoUsuario.isAdmin()) return;
 
-    if (!SessaoUsuario.isAdmin()) return;
+        final String termo = jTPesquisa.getText().trim();
 
-    Preferences prefs =
-        Preferences.userNodeForPackage(Tela_ADMMusicas.class);
+        new SwingWorker<List<Faixa>, Void>() {
 
-    String ultima = prefs.get("pastaDrive", "");
+            @Override
+            protected List<Faixa> doInBackground() throws Exception {
+                try (Connection c = Conexao.abrir()) {
+                    return FaixaDAO.buscar(c, termo);
+                }
+            }
 
-    // Primeiro, identifica a pasta de destino no Google Drive
-    Object resposta = JOptionPane.showInputDialog(
-        this,
-        "Cole o link ou ID da pasta de destino no Google Drive:",
-        "Adicionar músicas",
-        JOptionPane.PLAIN_MESSAGE,
-        null,
-        null,
-        ultima
-    );
-
-    if (resposta == null) return;
-
-    String pastaId = extrairIdPasta(resposta.toString());
-
-    if (pastaId == null) {
-        JOptionPane.showMessageDialog(
-            this,
-            "Não consegui identificar a pasta do Google Drive."
-        );
-        return;
-    }
-
-    // Abre o gerenciador de arquivos do computador
-    JFileChooser seletor = new JFileChooser();
-
-    seletor.setDialogTitle("Selecione as músicas MP3");
-
-    seletor.setMultiSelectionEnabled(true);
-
-    seletor.setAcceptAllFileFilterUsed(false);
-
-    seletor.setFileFilter(
-        new FileNameExtensionFilter(
-            "Arquivos MP3 (*.mp3)", "mp3"
-        )
-    );
-
-    int escolha = seletor.showOpenDialog(this);
-
-    if (escolha != JFileChooser.APPROVE_OPTION) {
-        return;
-    }
-
-    File[] selecionados = seletor.getSelectedFiles();
-
-if (selecionados.length == 0
-        && seletor.getSelectedFile() != null) {
-
-    selecionados = new File[] {
-        seletor.getSelectedFile()
-    };
-}
-
-final File[] arquivos = selecionados;
-
-    if (arquivos.length == 0) return;
-
-    prefs.put("pastaDrive", pastaId);
-
-    // Evita iniciar dois envios simultaneamente
-    jBAdicionar.setEnabled(false);
-
-    new SwingWorker<List<String>, Void>() {
-
-        @Override
-        protected List<String> doInBackground() throws Exception {
-
-            List<String> falhas = new ArrayList<>();
-
-            for (File arquivo : arquivos) {
-
+            @Override
+            protected void done() {
                 try {
-
-                    String id = DriveBiblioteca.enviarMp3(
-                        arquivo.toPath(),
-                        pastaId
-                    );
-
-                    System.out.println(
-                        "Enviado: " + arquivo.getName()
-                        + " | ID: " + id
-                    );
-
+                    mostrarLista(get());
                 } catch (Exception ex) {
-
-                    falhas.add(
-                        arquivo.getName()
-                        + " -> "
-                        + ex.getMessage()
-                    );
+                    JOptionPane.showMessageDialog(Tela_ADMMusicas.this,
+                            "Erro ao carregar músicas: " + ex.getMessage(),
+                            "Erro", JOptionPane.ERROR_MESSAGE);
                 }
             }
-
-            return falhas;
-        }
-
-        @Override
-        protected void done() {
-
-            jBAdicionar.setEnabled(true);
-
-            try {
-
-                List<String> falhas = get();
-
-                int enviados = arquivos.length - falhas.size();
-
-                StringBuilder mensagem = new StringBuilder();
-
-                mensagem.append(enviados)
-                    .append(" arquivo(s) enviado(s) ao Google Drive.");
-
-                if (!falhas.isEmpty()) {
-
-                    mensagem.append("\n\nFalhas:");
-
-                    for (String falha : falhas) {
-                        mensagem.append("\n- ").append(falha);
-                    }
-                }
-
-                JOptionPane.showMessageDialog(
-                    Tela_ADMMusicas.this,
-                    mensagem.toString(),
-                    "Resultado do envio",
-                    falhas.isEmpty()
-                        ? JOptionPane.INFORMATION_MESSAGE
-                        : JOptionPane.WARNING_MESSAGE
-                );
-
-                // Abre a prévia e o processo de cadastro
-                if (enviados > 0) {
-
-                    java.awt.Window janela =
-                        SwingUtilities.getWindowAncestor(
-                            Tela_ADMMusicas.this
-                        );
-
-                    java.awt.Frame dono =
-                        (janela instanceof java.awt.Frame)
-                            ? (java.awt.Frame) janela
-                            : null;
-
-                    Tela_ADMAddMusica dialogo =
-                        new Tela_ADMAddMusica(
-                            dono,
-                            true,
-                            pastaId
-                        );
-
-                    dialogo.setVisible(true);
-                }
-
-            } catch (Exception ex) {
-
-                JOptionPane.showMessageDialog(
-                    Tela_ADMMusicas.this,
-                    "Erro no envio: " + ex.getMessage(),
-                    "Erro",
-                    JOptionPane.ERROR_MESSAGE
-                );
-            }
-        }
-
-    }.execute();
-}
-
-
-    /** Aceita o link da pasta (".../folders/ID") ou só o ID. */
-    private static String extrairIdPasta(String texto) {
-
-        String t = texto.trim();
-
-        Matcher m = Pattern.compile("/folders/([A-Za-z0-9_-]+)").matcher(t);
-        if (m.find()) return m.group(1);
-
-        m = Pattern.compile("[?&]id=([A-Za-z0-9_-]+)").matcher(t);
-        if (m.find()) return m.group(1);
-
-        if (t.matches("[A-Za-z0-9_-]{10,}")) return t;
-
-        return null;
+        }.execute();
     }
+
+    private void mostrarLista(List<Faixa> faixas) {
+        jPanel1.removeAll();
+
+        if (faixas.isEmpty()) {
+            JLabel vazio = new JLabel("Nenhuma música encontrada.");
+            vazio.setBorder(BorderFactory.createEmptyBorder(12, 12, 12, 12));
+            jPanel1.add(vazio);
+        }
+
+        for (Faixa f : faixas) {
+            Tela_ResultadoPesqADMMusica linha =
+                    new Tela_ResultadoPesqADMMusica(f, this::excluir);
+            linha.setAlignmentX(Component.LEFT_ALIGNMENT);
+            linha.setMaximumSize(new Dimension(Integer.MAX_VALUE, 110));
+            jPanel1.add(linha);
+            jPanel1.add(Box.createVerticalStrut(8));
+        }
+
+        jPanel1.revalidate();
+        jPanel1.repaint();
+    }
+
+    private void excluir(Faixa f) {
+        if (!SessaoUsuario.isAdmin()) return;
+
+        int r = JOptionPane.showConfirmDialog(this,
+                "Excluir \"" + f.titulo + "\" de " + f.artista + "?\n"
+              + "Ela sairá de todas as playlists e curtidas.\n"
+              + "O arquivo no Google Drive não será apagado.",
+                "Excluir música", JOptionPane.YES_NO_OPTION, JOptionPane.WARNING_MESSAGE);
+        if (r != JOptionPane.YES_OPTION) return;
+
+        new SwingWorker<Void, Void>() {
+
+            @Override
+            protected Void doInBackground() throws Exception {
+                try (Connection c = Conexao.abrir()) {
+                    FaixaDAO.excluir(c, f.id);
+                }
+                return null;
+            }
+
+            @Override
+            protected void done() {
+                try {
+                    get();
+                    carregar();
+                } catch (Exception ex) {
+                    JOptionPane.showMessageDialog(Tela_ADMMusicas.this,
+                            "Erro ao excluir música: " + ex.getMessage(),
+                            "Erro", JOptionPane.ERROR_MESSAGE);
+                }
+            }
+        }.execute();
+    }
+
     
+    private void adicionarMusicas() {
+
+        if (!SessaoUsuario.isAdmin()) return;
+
+        // 1) escolhe os MP3 no computador
+        JFileChooser seletor = new JFileChooser();
+        seletor.setDialogTitle("Selecione as músicas MP3");
+        seletor.setMultiSelectionEnabled(true);
+        seletor.setAcceptAllFileFilterUsed(false);
+        seletor.setFileFilter(new FileNameExtensionFilter("Arquivos MP3 (*.mp3)", "mp3"));
+
+        if (seletor.showOpenDialog(this) != JFileChooser.APPROVE_OPTION) return;
+
+        File[] escolhidos = seletor.getSelectedFiles();
+        if (escolhidos.length == 0 && seletor.getSelectedFile() != null) {
+            escolhidos = new File[] { seletor.getSelectedFile() };
+        }
+        if (escolhidos.length == 0) return;
+
+        // 2) separa os que seguem o padrão "Título - Artista.mp3" (os outros não seriam cadastrados)
+        List<File> validos = new ArrayList<>();
+        List<String> foraDoPadrao = new ArrayList<>();
+
+        for (File f : escolhidos) {
+            if (ImportadorDrive.nomeNoPadrao(f.getName())) validos.add(f);
+            else foraDoPadrao.add(f.getName());
+        }
+
+        if (!foraDoPadrao.isEmpty()) {
+            String msg = "Estes arquivos não seguem o padrão \"Título - Artista.mp3\" "
+                       + "e não poderiam ser cadastrados:\n\n- "
+                       + String.join("\n- ", foraDoPadrao)
+                       + (validos.isEmpty()
+                            ? "\n\nNenhum arquivo válido foi escolhido. Renomeie-os e tente de novo."
+                            : "\n\nEnviar apenas os " + validos.size() + " restante(s)?");
+
+            if (validos.isEmpty()) {
+                JOptionPane.showMessageDialog(this, msg, "Nome fora do padrão",
+                        JOptionPane.WARNING_MESSAGE);
+                return;
+            }
+            if (JOptionPane.showConfirmDialog(this, msg, "Nome fora do padrão",
+                    JOptionPane.OK_CANCEL_OPTION, JOptionPane.WARNING_MESSAGE)
+                    != JOptionPane.OK_OPTION) return;
+        }
+
+        // 3) envia para a pasta fixa do Drive e cadastra no banco (a janela mostra o andamento)
+        java.awt.Window janela = SwingUtilities.getWindowAncestor(this);
+        java.awt.Frame dono = (janela instanceof java.awt.Frame) ? (java.awt.Frame) janela : null;
+
+        new Tela_ADMAddMusica(dono, true, validos).setVisible(true);   // modal: volta quando fechar
+
+        carregar();   // atualiza a lista com as músicas novas
+    }
     
     /**
      * This method is called from within the constructor to initialize the form.
@@ -236,6 +203,7 @@ final File[] arquivos = selecionados;
         jScrollPane1 = new javax.swing.JScrollPane();
         jPanel1 = new javax.swing.JPanel();
         jBAdicionar = new javax.swing.JButton();
+        jBAtualizar = new javax.swing.JButton();
 
         jBPesquisa.setText("Pesquisa");
 
@@ -254,6 +222,8 @@ final File[] arquivos = selecionados;
 
         jBAdicionar.setText("Adicionar");
 
+        jBAtualizar.setText("Atualizar");
+
         javax.swing.GroupLayout layout = new javax.swing.GroupLayout(this);
         this.setLayout(layout);
         layout.setHorizontalGroup(
@@ -268,6 +238,8 @@ final File[] arquivos = selecionados;
                         .addComponent(jBPesquisa, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE))
                     .addGroup(layout.createSequentialGroup()
                         .addComponent(jBAdicionar, javax.swing.GroupLayout.PREFERRED_SIZE, 140, javax.swing.GroupLayout.PREFERRED_SIZE)
+                        .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.UNRELATED)
+                        .addComponent(jBAtualizar, javax.swing.GroupLayout.PREFERRED_SIZE, 121, javax.swing.GroupLayout.PREFERRED_SIZE)
                         .addGap(0, 0, Short.MAX_VALUE)))
                 .addContainerGap())
         );
@@ -279,7 +251,9 @@ final File[] arquivos = selecionados;
                     .addComponent(jTPesquisa, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
                     .addComponent(jBPesquisa))
                 .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED, 7, Short.MAX_VALUE)
-                .addComponent(jBAdicionar)
+                .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
+                    .addComponent(jBAdicionar)
+                    .addComponent(jBAtualizar))
                 .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
                 .addComponent(jScrollPane1, javax.swing.GroupLayout.PREFERRED_SIZE, 563, javax.swing.GroupLayout.PREFERRED_SIZE)
                 .addContainerGap())
@@ -289,6 +263,7 @@ final File[] arquivos = selecionados;
 
     // Variables declaration - do not modify//GEN-BEGIN:variables
     private javax.swing.JButton jBAdicionar;
+    private javax.swing.JButton jBAtualizar;
     private javax.swing.JButton jBPesquisa;
     private javax.swing.JPanel jPanel1;
     private javax.swing.JScrollPane jScrollPane1;

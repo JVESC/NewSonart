@@ -34,7 +34,9 @@ public class DriveBiblioteca {
         public final List<ArquivoDrive> suportados = new ArrayList<>();      // o JavaFX toca
         public final List<ArquivoDrive> naoSuportados = new ArrayList<>();   // FLAC, OGG etc.
     }
-
+    
+        /** Pasta do Google Drive onde ficam todas as músicas do Sonart. */
+    public static final String PASTA_MUSICAS_ID = "1uylWBSqIMxU6YyHgNXMd6v97TKx37M4S";
     private static final String MIME_PASTA = "application/vnd.google-apps.folder";
     private static final Set<String> EXT_SUPORTADAS = Set.of("mp3", "m4a", "aac", "wav", "aif", "aiff");
     private static final Set<String> EXT_NAO_SUPORTADAS = Set.of("flac", "ogg", "oga", "opus", "wma");

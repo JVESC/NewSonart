@@ -92,6 +92,29 @@ public class FaixaDAO {
     return resultados;
 }
     
+        /** Exclui a música do catálogo e de tudo que a referencia (transação única). */
+    public static void excluir(Connection c, int idMusica) throws SQLException {
+
+        boolean autoAnterior = c.getAutoCommit();
+        c.setAutoCommit(false);
+
+        try {
+            UsuarioDAO.executar(c, "DELETE FROM playlist_musica WHERE id_musica = ?", idMusica);
+            UsuarioDAO.executar(c, "DELETE FROM curtida WHERE id_musica = ?", idMusica);
+            UsuarioDAO.executar(c, "DELETE FROM historico_musica WHERE id_musica = ?", idMusica);
+            UsuarioDAO.executar(c, "DELETE FROM artista_musica WHERE id_musica = ?", idMusica);
+            UsuarioDAO.executar(c, "DELETE FROM musica WHERE id_musica = ?", idMusica);
+
+            c.commit();
+
+        } catch (SQLException e) {
+            c.rollback();
+            throw e;
+        } finally {
+            c.setAutoCommit(autoAnterior);
+        }
+    }
+    
     public static List<Faixa> listarPorPlaylist(Connection c, int idPlaylist)
         throws SQLException {
 
